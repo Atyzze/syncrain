@@ -95,7 +95,7 @@ vec3 snowLayer(int i, vec2 px) {
 
 vec3 hsv2rgb(vec3 c) {
     vec3 p = abs(fract(c.xxx + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
-    return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+    return c.z * mix(vec3(1.0), smoothstep(1.0, 2.0, p), c.y);
 }
 
 // slow Lissajous orbit (7 and 5 cycles per hour), in screen heights
