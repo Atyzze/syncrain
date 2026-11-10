@@ -1,4 +1,4 @@
-# Where we are, at build 49
+# Where we are, at build 50
 
 The project on one page. Detail: `docs/agent/HANDOFF.md`.
 
@@ -18,6 +18,7 @@ plain text by design: the text means the machine is not up yet, the rain that it
   has grown 32 MiB, without a gap on screen).
 * **The rain's symbols** (build 49): a symbol changes only while a falling head is on it; once
   the head has passed, it keeps still and fades as it is.
+* **The colours** (build 50): your own line of 2026-11-05 (`smoothstep`), released.
 * **Your config.json is the default** (build 47; your upload of 2026-10-21 since build 48): in every release, beside `install.sh`, which
   reads it (and writes one with the defaults if missing); the default look is made from it. NixOS
   and Matrix are presets; your redrawn logo is a choice.
@@ -28,6 +29,7 @@ plain text by design: the text means the machine is not up yet, the rain that it
   words and sentences (up to 30 characters).
 * **The login screen** (optional, working on your desktop): `./install.sh --login-screen`; greetd,
   the rain and a box on every screen; `--login-screen-off` takes out only what it put in (build 36).
+  It says "Caps Lock is on" while it is (build 50), as the lock screen's box does.
 * **The lock screen** (optional, build 27): `./install.sh --lock-screen`, then log out and in once;
   the rain stays live at 30 fps (build 47: the rest to 10 fps is a setting, off), your box comes up
   on a key or a moved mouse and is the same on every screen.
@@ -43,13 +45,13 @@ plain text by design: the text means the machine is not up yet, the rain that it
 * **Your NixOS flavour** (build 33): `nix flake init -t github:Atyzze/syncrain` over your own
   `/etc/nixos`, kept whole, `nixos-rebuild switch`: Plasma 6 with the rain as wallpaper, login and lock screen.
   The whole system builds here; no machine has booted it yet.
-* **On GitHub**: github.com/Atyzze/syncrain, every build up to 49.
+* **On GitHub**: github.com/Atyzze/syncrain, every build up to 50.
 
 ## What comes next
 
-* **Next**: how build 49's trails look on your desktop; your record after a day on build 48 or 49 (`syncrain --diagnose`: the "OpenGL made anew"
+* **Next**: Caps Lock at your login and lock screens; how build 49's trails look on your desktop;
+  your record after a day on build 48 to 50 (`syncrain --diagnose`: the "OpenGL made anew"
   lines and what each gave back); then the roadmap's open items that can be done here.
-* **Build 50**: the next consolidation (every number ending in 0).
 
 ## The decision in front of you
 
@@ -58,5 +60,5 @@ None open: the defaults are the operator's config.json (30 fps, no pausing, no l
 ## Words
 
 * **build**: one numbered archive. **channel**: the name a stream shares. **stream id**: names what
-  decides the picture. **consolidation**: a build with no new behaviour, every number ending in 0.
+  decides the picture.
 * **backdrop**: everything syncrain draws behind you: wallpaper, login screen, lock screen.

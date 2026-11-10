@@ -68,7 +68,7 @@ git clone https://github.com/Atyzze/syncrain && cd syncrain   # or unpack SYNCRA
 * `--login-screen`: greetd instead of SDDM (or Plasma Login); the rain and the same box on every
   screen, then Plasma, with its splash and wallpaper a still frame of the rain. Only greetd's
   `[default_session]` changes; what PAM asks after the password (a second factor) is asked in the
-  box. If it fails (or after "Text login" in the box), greetd's text login asks; KDE's wallet opens
+  box, and Caps Lock, while it is on, is said there. If it fails (or after "Text login" in the box), greetd's text login asks; KDE's wallet opens
   after either where syncrain added the wallet lines to greetd's PAM file (SDDM's lines, the session
   one with `force_run`: the text login cannot tell PAM the session is graphical). With SELinux on
   (Fedora), the login screen's files get their default labels at each install, and `--diagnose`
@@ -85,7 +85,7 @@ git clone https://github.com/Atyzze/syncrain && cd syncrain   # or unpack SYNCRA
   --force` and its unit, then `sudo reboot`. `--diagnose` shows the record and the last starts.
 * The lock screen is optional too, and KDE Plasma 6 on Wayland only. `--lock-screen` gives Plasma's
   own locker syncrain's screen: the rain, live, and syncrain's box (your name, the password, Unlock,
-  PAM's words) on every screen. The box comes up on a key or a moved pointer, goes after a minute
+  PAM's words, Caps Lock while it is on) on every screen. The box comes up on a key or a moved pointer, goes after a minute
   without either and forgets what was typed (Escape sends it away at once); every screen shows the
   same box, so it never matters which one you type on. With more than one keyboard layout the box
   names the one in use (click it for the next). The rain draws up to 30 frames a second for as long

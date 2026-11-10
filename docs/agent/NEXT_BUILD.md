@@ -1,15 +1,13 @@
-# The next build is 50
+# The next build is 51
 
 The first line is parsed: `# The next build is <N>`, exactly one above `BUILD_NUMBER`.
 
-## Build 50: consolidation
+## Build 51
 
-* A consolidation changes no behaviour (`docs/ROADMAP.md`, "Build cadence"): fold the notes since
-  build 40 into `docs/HISTORY.md`, make every document true and short again, write what it finds as
-  open items.
-* Read what the operator sent last, and answer it in one plain sentence first.
-* Build 49 on their desktop: a trail's symbols should stay as the head left them while they fade;
-  only falling heads change them.
+* Read what the operator sent last, and what they changed on `main` since build 50 (`git log`);
+  answer in one plain sentence first.
+* Build 50 on their desktop: "Caps Lock is on" in the login box and the lock screen's box, on
+  every screen, gone again with the key; the rain's colours as their line draws them.
 * Build 48's renewal on their desktop: the record (`syncrain --diagnose`) should show "OpenGL made
   anew" about every six hours of drawing, each "after renewal" line back near the first heap,
   resident memory near its start, no flash. If renewals stopped by themselves (three that left the
@@ -32,8 +30,8 @@ claude.ai viewer needs the `downloads` capability on the artifact (publish with 
 2. The stream (a shader, a preset, the atlas, a logo, or what `syncrain/stream.py` computes: the
    grid, the clock, the looks, the symbol tables) changes only on purpose: `python3
    tools/stream_freeze.py --write`, and the notes say machines stop matching.
-3. Notes in `docs/build_notes/BUILD<N>_NOTES.md`: `# Build <N>: <what>`, a `**Type: ...**` line
-   (consolidation exactly at numbers ending in 0), the changes, what the operator does, and
+3. Notes in `docs/build_notes/BUILD<N>_NOTES.md`: `# Build <N>: <what>`, a `**Type: ...**` line,
+   the changes, what the operator does, and
    `## Verification` with the bare token GATE_RESULT.
 4. Update `docs/ROADMAP.md`, `docs/agent/HANDOFF.md`, `docs/WHERE_WE_ARE.md`, and this page for
    the number after. Keep them short.

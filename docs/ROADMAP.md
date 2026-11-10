@@ -8,6 +8,9 @@ None open.
 
 ## Decisions answered
 
+* **2026-11-10**: Caps Lock said on the login screen as on the lock screen; their colour line
+  uploaded on 2026-11-05 stays ("leave the picture the change in for sure"), in the same build;
+  "drop the cleanup rule": no fixed consolidation builds. Build 50, a stream change.
 * **2026-10-30**: a symbol changes only while the falling head is on it; once locked in, it
   fades as it is (no re-roll behind the head). Build 49, a stream change.
 * **2026-10-20**: the video's loop crossfade blurs its first seconds and goes; the lock screen's
@@ -71,6 +74,7 @@ What the documents and the review of build 17 leave to a build that changes code
 | Debian, Fedora and openSUSE: installed in roots, never booted; on Fedora, SELinux may still refuse greetd's domain the login screen (its files are labeled at install, `--diagnose` names the refusals, the text login asks meanwhile) | someone booting one, and the refusals `--diagnose` shows |
 | Build 49's lock tick is a float decision: two GPUs can lock a different symbol in a cell when the head leaves within a few ULP of a tick's edge (about one cell in 10 to 30 minutes, held for its fade) | an integer lock (`pickGlyph(H(cu, ru, k, 21u))`), if the cost (every cell changes once as the head leaves, not 1 in 8) is worth it |
 | Build 49: a slow head overtaken in its row, or a drop starting mid-row, can sit up to about 1/7 s on a still symbol; the symbol is picked for dark cells too | `state.frag`: a live head takes the cell; pick once after the loop, only for a lit cell |
+| The login box's Caps Lock is GDK's, which may be the Caps Lock light: with the XKB option `grp_led:caps` it would follow the second layout (GTK's own password field does too) | `greeter.py`: the Lock modifier (`get_modifier_state()`), if anyone uses that option |
 | Ubuntu 24.04 and openSUSE Leap 16.0: no gtk4-layer-shell (the native wallpaper draws), Qt below 6.5 (no lock screen) | nothing to do until they update |
 | A video's watts against the live rain's: not measured (no graphics card in the sandbox) | measure on their machine before claiming it uses less |
 | NVIDIA's 615 driver keeps about 16 bytes per sync object until `eglTerminate` (build 48 makes OpenGL anew at 32 MiB of growth); unseen on KWin and NVIDIA here | the operator's record after a day, and a driver release that fixes it (then the renewals stop coming by themselves) |
@@ -78,13 +82,8 @@ What the documents and the review of build 17 leave to a build that changes code
 
 ## Build cadence
 
-Consolidation builds: every build number ending in 0, and no other build. Fixed: the operator's
-rule, adopted at build 3. A consolidation changes no behaviour: it folds older notes into the
-history, makes every document true and short again, and writes down what it finds as open items.
-
-Next consolidation: 50
-
-`tests/contract/test_the_working_documents_are_current.py` reads the two lines above.
+No fixed consolidation builds (the operator, 2026-11-10: the rule of build 3 is dropped). Every
+build keeps the documents it touches true and short; older notes stay in `docs/build_notes/`.
 
 ## Standing constraints
 

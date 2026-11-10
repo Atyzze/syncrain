@@ -38,6 +38,15 @@ const PAGE = 'file://' + path.resolve(__dirname, '..', '..', 'index.html');
     await page.waitForFunction(() => window.__syncrainReady === true, null, { timeout: 120000 });
     return page;
   };
+  // The strip takes no clicks once it has faded (a few seconds without input) until the pointer
+  // moves; a person's pointer wakes it on the way to a button. Playwright checks what lies under
+  // a button before it moves there, so the pointer goes to the button first, then clicks it.
+  const pressStrip = async (page, selector) => {
+    const box = await page.locator(selector).boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.click(x, y);
+  };
   let out = {};
   if (mode === 'shot') {
     // the canvas itself, drawn at the page's frozen moment (capture=1 keeps its drawing buffer)
@@ -92,7 +101,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '..', '..', 'index.html');
     }
   } else if (mode === 'dropdowns') {
     const page = await open(1280, 720, 'fps=1');
-    await page.click('#open');
+    await pressStrip(page, '#open');
     // every list's options as the browser paints them when it opens: the chosen one, and the rest
     out.lists = await page.evaluate(() => Array.from(document.querySelectorAll('select')).map(sel => ({
       id: sel.id,
@@ -126,7 +135,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '..', '..', 'index.html');
     // a picture given as the logo, as a person picks one: what the settings file then holds
     const [picture] = rest;
     const page = await open(1280, 720, 'fps=1');
-    await page.click('#open');
+    await pressStrip(page, '#open');
     await page.click('#logo button[data-v="picture"]').catch(() => {});
     await page.setInputFiles('#logo-file', picture);
     await page.waitForFunction(() => JSON.parse(window.__syncrainExport()).logo.startsWith('data:'), null, { timeout: 60000 });
@@ -147,7 +156,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '..', '..', 'index.html');
       await page.goto(PAGE + '?fps=2', { waitUntil: 'domcontentloaded', timeout: 120000 });
       await page.waitForFunction(() => window.__syncrainReady === true, null, { timeout: 120000 });
       await page.mouse.move(w / 2, h / 2);
-      await page.click('#open');
+      await pressStrip(page, '#open');
       await page.click('#presets-look button[data-v="matrix"]');
       await page.fill('#motion input[type="number"] >> nth=0', '1.5');
       await page.press('#motion input[type="number"] >> nth=0', 'Enter');

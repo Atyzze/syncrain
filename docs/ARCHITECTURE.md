@@ -98,6 +98,8 @@ GTK draws more pixels and scales them down), the page within texture filtering.
   GTK box on the overlay layer, one per screen sharing what is typed.
 * The box speaks greetd's IPC (JSON over its socket): the password to PAM's first prompt, further
   prompts shown in the box. greetd checks it and starts the session once KWin is gone.
+* While Caps Lock is on, every box says so above greetd's words (GDK's keyboard, `caps-lock-state`),
+  as the lock screen's box does.
 * No login (no marker file): `login.sh` hands over to greetd's text login.
 * Installed to `/usr/local/lib/syncrain` (root's files, links followed), state and logs in
   `/var/lib/syncrain-login` (greetd's user's alone), the greeter's settings fresh at every start, its
@@ -121,8 +123,8 @@ GTK draws more pixels and scales them down), the page within texture filtering.
   on the locker's one engine), by Plasma 6.7's rules (PAM restarted only after a refusal's delay),
   and on each screen the box (`Box.qml`, the login box's look), showing what `Shared.qml` (another
   singleton) holds for all of them: what is typed, the eye, and whether the box is up (a key or a
-  moved pointer, then a minute); PAM decides. The rain and the Caps Lock note come through Loaders, so the box works
-  without them.
+  moved pointer, then a minute); PAM decides. The rain and the Caps Lock note (Plasma's keyboard indicator,
+  as Plasma's own lock screen has it) come through Loaders, so the box works without them.
 * The rain is `SyncRain` (`rainitem.cpp`, the QML module `org.syncrain`): the native passes into a
   framebuffer on Qt Quick's OpenGL context, from the scene file `syncrain --write-scene` writes; the
   native wallpaper rewrites it at every start (the GTK host does not; `install.sh` writes it too),

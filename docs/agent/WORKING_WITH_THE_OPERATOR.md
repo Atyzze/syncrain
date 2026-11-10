@@ -29,4 +29,5 @@
 
 * Keep building while nothing waits on them; stop only for what they must decide, send or run.
 * Remember by pointer: what is open lives in the roadmap and the handoff, not only in a reply.
-* Consolidations are fixed at every number ending in 0; never propose moving one.
+* They edit on GitHub too (an upload, 2026-11-05: a colour line): read `main`'s log since the last
+  build first; their edit goes into the next build, said in its notes.

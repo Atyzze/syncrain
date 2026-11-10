@@ -45,7 +45,19 @@ Item {
     Loader {
         id: caps
         source: Qt.resolvedUrl("CapsLock.qml")
+        onStatusChanged: if (status === Loader.Error) console.warn("syncrain: the lock screen cannot say Caps Lock (Plasma's keyboard indicator did not load)")
     }
+    readonly property bool capsLock: !!(caps.item && caps.item.on)
+    // In the log as it changes, with what the box then says (once its bindings have caught up); and
+    // at the start, where it may already have been on before this screen's bindings first ran.
+    property bool capsSaid: false
+    function sayCaps() {
+        if (root.capsLock === root.capsSaid)
+            return;
+        const on = root.capsSaid = root.capsLock;
+        Qt.callLater(() => console.info("syncrain: Caps Lock " + (on ? "on" : "off") + ", the box says '" + box.message + "'"));
+    }
+    onCapsLockChanged: sayCaps()
 
     Loader {
         id: keyboard
@@ -114,7 +126,7 @@ Item {
         objectName: "box"
         anchors.centerIn: parent
         title: typeof kscreenlocker_userName === "undefined" ? "" : kscreenlocker_userName
-        message: [caps.item && caps.item.on ? qsTr("Caps Lock is on") : "", Pam.message].filter(s => s).join("\n")
+        message: [root.capsLock ? qsTr("Caps Lock is on") : "", Pam.message].filter(s => s).join("\n")
         failing: Pam.failing
         // an empty answer: no password needed, or a question whose answer shows asks for just Enter
         allowEmpty: Pam.passwordless || (Pam.waiting && !Pam.secret)
@@ -157,6 +169,7 @@ Item {
     }
 
     Component.onCompleted: {
+        sayCaps();
         if (!Pam.auth && typeof authenticator !== "undefined")
             Pam.attach(authenticator);
         box.focusPassword();

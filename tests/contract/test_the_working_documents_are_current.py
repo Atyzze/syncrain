@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import re
 
-EVERY = 10          # consolidation builds: every build number ending in 0
 HANDOFF_MAX_LAG = 5
 
 
@@ -62,28 +61,7 @@ def test_the_handoff_describes_a_recent_build(root):
     assert current(root) - described <= HANDOFF_MAX_LAG, "the handoff opens with 'this is what is true': rewrite it"
 
 
-def cadence(root) -> str:
-    roadmap = (root / "docs/ROADMAP.md").read_text(encoding="utf-8")
-    assert "## Build cadence" in roadmap
-    return roadmap.split("## Build cadence", 1)[1].split("\n## ", 1)[0]
-
-
-def next_consolidation(build: int) -> int:
-    return -(-build // EVERY) * EVERY
-
-
-def test_consolidation_builds_are_every_number_ending_in_zero(root):
-    section = cadence(root)
-    assert re.search(r"^Consolidation builds: every build number ending in 0\b", section, re.M)
-    found = re.search(r"^Next consolidation: (\d+)$", section, re.M)
-    assert found and int(found.group(1)) == next_consolidation(current(root)), (
-        f"the next consolidation is {next_consolidation(current(root))}; it is fixed and does not move")
-    assert [next_consolidation(b) for b in (1, 9, 10, 11)] == [10, 10, 10, 20]
-
-
-def test_a_build_is_a_consolidation_exactly_when_its_number_ends_in_zero(root):
-    build = current(root)
-    notes = root / f"docs/build_notes/BUILD{build}_NOTES.md"
-    kind = re.search(r"^\*\*Type: ([^*\n]+)", notes.read_text(encoding="utf-8"), re.M)
-    assert kind, f"{notes.name} must open with a '**Type: ...' line"
-    assert ("consolidation" in kind.group(1).lower()) == (build % EVERY == 0), kind.group(1)
+def test_a_build_s_notes_say_what_kind_of_build_it_is(root):
+    notes = root / f"docs/build_notes/BUILD{current(root)}_NOTES.md"
+    assert re.search(r"^\*\*Type: [^*\n]+", notes.read_text(encoding="utf-8"), re.M), (
+        f"{notes.name} must open with a '**Type: ...' line")

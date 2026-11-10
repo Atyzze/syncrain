@@ -1,7 +1,8 @@
 /* Types on KWin's keyboard as a person would: type FD WORD... (each word, then Enter, a second apart).
  * FD is a libei socket KWin handed out (org.kde.KWin.EIS.RemoteDesktop.connectToEIS, asked for by
  * tests/lockscreen/); what is typed goes where KWin sends keys, so to a locked screen's greeter.
- * Built by tests/lockscreen/ against Nix's libei. Only lower-case letters and digits. */
+ * Built by tests/lockscreen/ against Nix's libei. Only lower-case letters and digits; the word
+ * "+capslock" presses Caps Lock alone (no Enter). */
 #include <libei.h>
 #include <linux/input-event-codes.h>
 #include <poll.h>
@@ -86,6 +87,12 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	for (int i = 2; i < argc; i++) {
+		if (strcmp(argv[i], "+capslock") == 0) {
+			key(KEY_CAPSLOCK, true);
+			key(KEY_CAPSLOCK, false);
+			pump(1000, NULL);
+			continue;
+		}
 		for (const char *c = argv[i]; *c; c++) {
 			const int k = code(*c);
 			if (k < 0) {

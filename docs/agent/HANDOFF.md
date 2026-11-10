@@ -1,4 +1,4 @@
-# Handoff: the state of syncrain at build 49
+# Handoff: the state of syncrain at build 50
 
 What is true now, for a context that has just opened this tree. Where this page and the code
 disagree, the code is right; fix the page in the same build. Each fact has one home; this page
@@ -15,7 +15,8 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
    pushing (`docs/agent/ENVIRONMENT.md`).
 2. `tools/prepare_environment.sh --verify`, then `python3 tools/test_suite.py --lane all`. Between
    releases three checks fail by one (`docs/agent/NEXT_BUILD.md`).
-3. Read what the operator sent last, and answer it in one plain sentence first.
+3. `git log` on `main` since the last `syncrain build` commit: the operator edits there too.
+4. Read what the operator sent last, and answer it in one plain sentence first.
 
 ## What is true now
 
@@ -43,15 +44,17 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
   in a real headless KWin, and in use on the operator's desktop since build 26 (their request of
   2026-10-15 10:45 came from using it). Build 34 made it answer PAM after every screen went and
   one came back (kscreenlocker 6.7 frees the QML engine at zero views), keep a pending password from
-  a second factor, take an empty answer to a visible prompt and ignore clicks while hidden.
+  a second factor, take an empty answer to a visible prompt and ignore clicks while hidden. Both
+  boxes say Caps Lock while it is on (the login box since build 50), tested with a real key press
+  in a headless KWin (the lockscreen lane).
 * **Boot stays plain text** (the operator, 2026-10-15): never the bootloader, the initramfs or a
   boot splash.
-* **Stream**: `dc1b15b8` since build 49 (a trail's symbol stays as the head left it, `state.frag`); `b8c95b5e` in 48 (the operator's config.json of 2026-10-21); `c5c869a0` in 47 (the default from config.json); `0aa22037` 44 to 46 (the id names what the code computes, not its text; the
+* **Stream**: `4c2aeb91` since build 50 (the operator's `smoothstep` in `hsv2rgb`, `composite.frag`); `dc1b15b8` in 49 (a trail's symbol stays as the head left it, `state.frag`); `b8c95b5e` in 48 (the operator's config.json of 2026-10-21); `c5c869a0` in 47 (the default from config.json); `0aa22037` 44 to 46 (the id names what the code computes, not its text; the
   same frame as 35 to 43 at a scale of 1); `1ad0a2dd` 35 to 43 (the new default, `composite.frag`
   to the spec, stricter colours and periods); `822ea58a` 29 to 34 (sentences' gaps and trails in `state.frag`); `85ace386` in
   28; `a9c058f3` 24 to 27; `f98ef1ca` in 23; `25b02556` in 22; `def5684f` 15 to 21; `c18f8be2` in 12
   to 14; `48e6bf9c` 3 to 11.
-* **GitHub**: `main` holds builds 7 to 49, a commit `syncrain build <N>` each, and a few
+* **GitHub**: `main` holds builds 7 to 50, a commit `syncrain build <N>` each, and a few
   documents-only commits between them.
 
 ## Done last
@@ -82,12 +85,15 @@ Since then the open items of `docs/ROADMAP.md` that can be done here, one area a
 * **49** the operator's request of 2026-10-30: a lit cell's symbol belongs to the drop whose head
   passed it last, scrambles only while that head is on it, then stays as the head left it and fades
   (the timed re-roll behind the head is gone; a stream change).
+* **50** the operator's request of 2026-11-10: the login box says Caps Lock, as the lock screen's
+  did; their colour line of 2026-11-05 released (a stream change); no fixed consolidation builds.
 
 ## Waits on the operator
 
 * Anyone booting Debian, Fedora or openSUSE with the login or lock screen (only the roots so far;
   Fedora's SELinux is untried).
 * A video's watts against the live rain's, measured there.
+* Caps Lock on their login and lock screens (build 50), and their colours with it.
 * How fast the login screen comes up (`--diagnose`); the memory record after a day on build 48 or 49:
   the "OpenGL made anew" lines, what each gave back, and that nothing flashed on screen (KWin and
   NVIDIA, which the lanes do not have).

@@ -80,6 +80,8 @@ The other three families the same way, each in a root of its own (build 31 did a
   access before pushing, or the proxy answers 403.
 * A file the release does not know at the tree's top fails the gate (a log included).
 * Web fonts cannot load; the browser lane serves empty stylesheets for them.
+* Playwright 1.63 (`/opt/npm-tools`) checks what lies under a button before moving the pointer: the
+  page's faded strip takes no clicks until the pointer moves, so `page.js` moves it there first.
 * Qt writes its messages to the journal unless `QT_FORCE_STDERR_LOGGING=1`.
 * On a headless Sway with the pixman renderer, Qt's windows show nothing to grim: the lock screen's
   frames are taken inside Qt (`grabToImage`), and the real lock is judged by KWin's log and PAM.

@@ -13,10 +13,12 @@ is none, removed after). What is checked:
   PAM's Dutch prompt does not hide the refusal, the right one quits the locker; and without the
   rain's module the box still unlocks, on black;
 * a real headless KWin, locked over D-Bus, starts kscreenlocker_greet, which loads syncrain's lock
-  screen from what KWin's unit is given (PLASMA_DEFAULT_SHELL, QML_IMPORT_PATH) on both screens; a
-  wrong password typed on KWin's keyboard (libei, as a person types) leaves it locked, the right
-  one a second after another wrong one (inside PAM's 2 s delay) unlocks it, and PAM saw exactly
-  what was typed.
+  screen from what KWin's unit is given (PLASMA_DEFAULT_SHELL, QML_IMPORT_PATH) on both screens;
+  Caps Lock pressed on KWin's keyboard (libei, as a person types) is said in the box and goes when
+  pressed again; a wrong password leaves it locked, the right one a second after another wrong one
+  (inside PAM's 2 s delay) unlocks it, and PAM saw exactly what was typed;
+* the login screen's box (syncrain/greeter.py) on the same KWin keyboard says Caps Lock the same
+  way (here because this lane has KWin's keyboard through libei).
 """
 from __future__ import annotations
 
@@ -353,14 +355,16 @@ class Kwin:
         return self.log_path.read_text(errors="replace")
 
     def wait(self, ready, seconds, why):
+        """Until `ready()`; else fails with `why` (or what `why()` says then) and KWin's log."""
         deadline = time.monotonic() + seconds
         while not ready():
             if self.kwin.poll() is not None or time.monotonic() > deadline:
-                raise AssertionError(f"{why}; KWin's log:\n{self.said()[-3000:]}")
+                raise AssertionError(f"{why() if callable(why) else why}; KWin's log:\n{self.said()[-3000:]}")
             time.sleep(0.25)
 
     def type(self, built, tmp, *words):
-        """Each word and Enter on KWin's keyboard, a second apart, through libei (KWin's RemoteDesktop EIS)."""
+        """Each word and Enter on KWin's keyboard, a second apart, through libei (KWin's RemoteDesktop EIS);
+        "+capslock" presses Caps Lock alone."""
         from gi.repository import Gio, GLib
         typer = tmp / "type"
         if not typer.exists():
@@ -410,6 +414,7 @@ def test_kwin_locks_with_syncrain_s_lock_screen_and_pam_unlocks_it(built, scene,
                            "QT_PLUGIN_PATH": str(plasma / "lib/qt-6/plugins")}, pam_dir=pam[1])
     try:
         assert kwin.screensaver() is False
+        kwin.type(built, tmp_path, "+capslock")          # on before the lock: said as it comes up
         done = kwin.send("--dest=org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver.Lock")
         assert done.returncode == 0, done.stderr
         kwin.wait(lambda: kwin.said().count("the lock screen draws the rain on") >= 2, 60,
@@ -419,6 +424,15 @@ def test_kwin_locks_with_syncrain_s_lock_screen_and_pam_unlocks_it(built, scene,
         # kscreenlocker's words when it would not use the package's lock screen
         assert "Failed to load lockscreen QML" not in said and "Lockscreen QML outdated" not in said, said[-3000:]
         assert kwin.screensaver() is True
+        # Caps Lock from Plasma's keyboard indicator, as Plasma's own lock screen has it
+        assert "cannot say Caps Lock" not in said, said[-3000:]
+        on, off = "syncrain: Caps Lock on, the box says 'Caps Lock is on", "syncrain: Caps Lock off, the box says ''"
+        for n, (word, seen) in enumerate(((None, on), ("+capslock", off), ("+capslock", on), ("+capslock", off))):
+            if word:
+                kwin.type(built, tmp_path, word)
+            # a line from each screen's box; the n-th such change on both
+            kwin.wait(lambda seen=seen, n=n: kwin.said().count(seen) >= 2 * (n // 2 + 1), 20,
+                      f"both screens' boxes should say {seen!r} by now")
         kwin.type(built, tmp_path, "wrong")
         time.sleep(4)
         assert kwin.screensaver() is True, "a wrong password leaves it locked"
@@ -428,4 +442,56 @@ def test_kwin_locks_with_syncrain_s_lock_screen_and_pam_unlocks_it(built, scene,
         assert pam[0].read_text().splitlines() == ["wrong", "wrong", "right"]
         assert "Authentication attempt too soon" not in kwin.said(), "PAM restarted inside its delay"
     finally:
+        kwin.stop()
+
+
+def test_the_login_box_says_caps_lock_as_the_lock_screen_does(built, tmp_path):
+    """syncrain/greeter.py's box in a headless KWin with two screens (no rain: only the box is
+    judged), Caps Lock on KWin's keyboard, on before the box came and then pressed: every box says
+    it and takes it back, and the password typed after it logs in as typed."""
+    from tests.fake_greetd import FakeGreetd
+    kwin_path = os.environ.get("SYNCRAIN_KWIN")
+    need(bool(kwin_path) and os.access(kwin_path or "", os.X_OK), "no KWin 6 (set SYNCRAIN_KWIN)")
+    need(shutil.which("dbus-daemon") is not None and shutil.which("cc") is not None, "no dbus-daemon or cc")
+    share = tmp_path / "share/wayland-sessions"
+    share.mkdir(parents=True)
+    (share / "plasma.desktop").write_text("[Desktop Entry]\nExec=startplasma-wayland\nName=Plasma\n")
+    (tmp_path / "login.json").write_text('{"user": "op"}')
+    kwin = Kwin(tmp_path, {})
+    kwin.type(built, tmp_path, "+capslock")                  # on before the box comes
+    greetd = FakeGreetd(kwin.run / "greetd.sock")
+    log = tmp_path / "greeter.log"
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "LD_PRELOAD", "SYNCRAIN_REEXEC")}
+    env.update(WAYLAND_DISPLAY="wayland-kwin", XDG_RUNTIME_DIR=str(kwin.run), DBUS_SESSION_BUS_ADDRESS=kwin.address,
+               GREETD_SOCK=greetd.path, SYNCRAIN_LOGIN_NO_RAIN="1", SYNCRAIN_LOGIN_CONFIG=str(tmp_path / "login.json"),
+               XDG_DATA_DIRS=str(tmp_path / "share"), GDK_BACKEND="wayland", GDK_DEBUG="no-portals", GTK_A11Y="none",
+               PYTHONPATH=str(ROOT), PYTHONUNBUFFERED="1")
+    with open(log, "w") as out:
+        box = subprocess.Popen([sys.executable, "-m", "syncrain.greeter"], cwd=ROOT, env=env, stdout=out,
+                               stderr=subprocess.STDOUT, start_new_session=True)
+    said = lambda: log.read_text(errors="replace")  # noqa: E731
+
+    def until(ready, why, seconds=20):
+        kwin.wait(lambda: ready() or box.poll() is not None, seconds, lambda: f"{why}; the greeter's log:\n{said()[-3000:]}")
+        assert box.poll() is None, f"the greeter ended ({box.returncode}) before: {why}\n{said()[-3000:]}"
+    try:
+        until(lambda: said().count("box shown on") >= 2, "no box on both screens", 60)
+        # on before the box came, then off, on and off again on its keyboard
+        on, off = "Caps Lock on, the boxes say ['Caps Lock is on']", "Caps Lock off, the boxes say ['']"
+        for n, (word, seen) in enumerate(((None, on), ("+capslock", off), ("+capslock", on), ("+capslock", off))):
+            if word:
+                kwin.type(built, tmp_path, word)
+            until(lambda seen=seen, n=n: said().count(seen) >= n // 2 + 1, f"the boxes should say {seen!r} by now")
+        kwin.type(built, tmp_path, "right")
+        try:
+            box.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            pytest.fail(f"the right password did not end the greeter:\n{said()[-3000:]}")
+        assert box.returncode == 0, said()[-3000:]
+        assert len(greetd.started()) == 1, said()[-3000:]
+    finally:
+        if box.poll() is None:
+            os.killpg(box.pid, signal.SIGKILL)
+            box.wait(timeout=10)
+        greetd.close()
         kwin.stop()

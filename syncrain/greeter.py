@@ -213,6 +213,9 @@ def stop_rain(proc) -> None:
             pass
 
 
+#: The lock screen's words for it too (LockScreen.qml).
+CAPS_LOCK = "Caps Lock is on"
+
 CSS = """
 window.syncrain-login { background-color: transparent; }
 .login-box { background-color: rgba(3, 8, 18, 0.80); border: 1px solid rgba(126, 182, 255, 0.40);
@@ -273,15 +276,43 @@ def run_box(config: dict, client: Greetd) -> int:
     names = Gtk.StringList()
     for s in found:
         names.append(s["name"])
+    # Caps Lock as GDK has it from the keyboard's modifiers (on Wayland the compositor sends them to
+    # the window with the keyboard, which is a box here): what GTK's own password field watches.
+    seat = display.get_default_seat()
+    keyboard = seat.get_keyboard() if seat is not None else None
     shared = {"session": pick(found, config.get("session")) if found else 0, "message": "", "busy": False,
-              "peek": False, "shown": set(), "asking": None, "text_after": False}
+              "peek": False, "shown": set(), "asking": None, "text_after": False,
+              "caps": bool(keyboard is not None and keyboard.get_caps_lock_state())}
     boxes: list[dict] = []
 
-    def tell(text):
-        shared["message"] = text
+    def message_text():
+        """What the boxes say: Caps Lock first while it is on (as the lock screen says it), then greetd."""
+        return "\n".join(s for s in (CAPS_LOCK if shared["caps"] else "", shared["message"]) if s)
+
+    def show_message():
+        text = message_text()
         for b in boxes:
             b["message"].set_label(text)
             b["message"].set_visible(bool(text))
+
+    def tell(text):
+        shared["message"] = text
+        show_message()
+
+    def caps_changed(*_):
+        on = bool(keyboard.get_caps_lock_state())
+        if on != shared["caps"]:
+            shared["caps"] = on
+            show_message()
+            shown = sorted({b["message"].get_label() if b["message"].get_visible() else "" for b in boxes})
+            say(f"Caps Lock {'on' if on else 'off'}, the boxes say {shown}")
+
+    if keyboard is not None:
+        keyboard.connect("notify::caps-lock-state", caps_changed)
+        if shared["caps"]:
+            say("Caps Lock on at start")
+    else:
+        say("no keyboard on the seat; Caps Lock is not said")
 
     def busy(on: bool):
         shared["busy"] = on
@@ -471,8 +502,8 @@ def run_box(config: dict, client: Greetd) -> int:
         chooser.connect("notify::selected", lambda c, _p: choose(c.get_selected()))
         login = Gtk.Button(label="Log in")
         login.add_css_class("login")
-        message = Gtk.Label(label=shared["message"], wrap=True, max_width_chars=36,
-                            justify=Gtk.Justification.CENTER, visible=bool(shared["message"]))
+        message = Gtk.Label(label=message_text(), wrap=True, max_width_chars=36,
+                            justify=Gtk.Justification.CENTER, visible=bool(message_text()))
         message.add_css_class("message")
         power = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
         buttons = {}
