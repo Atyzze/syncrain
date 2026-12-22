@@ -1,4 +1,4 @@
-# Handoff: the state of syncrain at build 50
+# Handoff: the state of syncrain at build 51
 
 What is true now, for a context that has just opened this tree. Where this page and the code
 disagree, the code is right; fix the page in the same build. Each fact has one home; this page
@@ -27,10 +27,9 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
   `install.sh` covers Arch, Debian, Fedora and openSUSE
   (each installed for real in a root of its own, `docs/agent/ENVIRONMENT.md`).
 * **The operator's machine**: CachyOS, KDE Plasma 6 on Wayland, two screens, RTX 5090; its numbers
-  in `docs/agent/TARGET_ENVIRONMENT.md`. It runs build 16 or later (its login screen worked there on
-  2026-10-13).
+  in `docs/agent/TARGET_ENVIRONMENT.md`. It runs build 51 since 2026-12-22.
 * **How it works**: three hosts (native C on Wayland, GTK elsewhere and for `--screenshot`,
-  `--record` and `--video`, the page in browsers), six passes, the settings file, the login and
+  `--record` and `--video`, the page in browsers), seven passes, the settings file, the login and
   lock screens, video: `docs/ARCHITECTURE.md`. Every option and how to use it: `docs/OPERATIONS.md`.
 * **The default** is `config.json` at the top (the operator's of 2026-10-21, build 48), shipped in
   every release and read by `./install.sh` by default (written with the defaults when missing). The
@@ -49,12 +48,12 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
   in a headless KWin (the lockscreen lane).
 * **Boot stays plain text** (the operator, 2026-10-15): never the bootloader, the initramfs or a
   boot splash.
-* **Stream**: `4c2aeb91` since build 50 (the operator's `smoothstep` in `hsv2rgb`, `composite.frag`); `dc1b15b8` in 49 (a trail's symbol stays as the head left it, `state.frag`); `b8c95b5e` in 48 (the operator's config.json of 2026-10-21); `c5c869a0` in 47 (the default from config.json); `0aa22037` 44 to 46 (the id names what the code computes, not its text; the
+* **Stream**: `f951d3c9` since build 51 (the glow in ten bits, the snow added flake by flake); `4c2aeb91` in 50 (the operator's `smoothstep` in `hsv2rgb`, `composite.frag`); `dc1b15b8` in 49 (a trail's symbol stays as the head left it, `state.frag`); `b8c95b5e` in 48 (the operator's config.json of 2026-10-21); `c5c869a0` in 47 (the default from config.json); `0aa22037` 44 to 46 (the id names what the code computes, not its text; the
   same frame as 35 to 43 at a scale of 1); `1ad0a2dd` 35 to 43 (the new default, `composite.frag`
   to the spec, stricter colours and periods); `822ea58a` 29 to 34 (sentences' gaps and trails in `state.frag`); `85ace386` in
   28; `a9c058f3` 24 to 27; `f98ef1ca` in 23; `25b02556` in 22; `def5684f` 15 to 21; `c18f8be2` in 12
   to 14; `48e6bf9c` 3 to 11.
-* **GitHub**: `main` holds builds 7 to 50, a commit `syncrain build <N>` each, and a few
+* **GitHub**: `main` holds builds 7 to 51, a commit `syncrain build <N>` each, and a few
   documents-only commits between them.
 
 ## Done last
@@ -87,6 +86,9 @@ Since then the open items of `docs/ROADMAP.md` that can be done here, one area a
   (the timed re-roll behind the head is gone; a stream change).
 * **50** the operator's request of 2026-11-10: the login box says Caps Lock, as the lock screen's
   did; their colour line of 2026-11-05 released (a stream change); no fixed consolidation builds.
+* **51** the glow round the symbols smooth, no longer pixelated (ten bits a colour; a stream change);
+  the grid drawn cell by cell and the snow flake by flake (their request of 2026-12-22 for gains of
+  25% and above: about 60% less drawing in software, 12% fewer watts on their card). Tried there.
 
 ## Waits on the operator
 

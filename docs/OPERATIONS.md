@@ -304,8 +304,8 @@ picture or font it cannot use).
 
 ## Power and memory
 
-* On the operator's machine (`docs/agent/TARGET_ENVIRONMENT.md`): +11.9 W at 30 fps, +7.3 W at 20,
-  +3.5 W at 15; 0 W behind a covering window. The watts follow the frames.
+* On the operator's machine (`docs/agent/TARGET_ENVIRONMENT.md`): +8.2 W at 30 fps, +4.3 W at 20,
+  +3.2 W at 15; about 7 W behind a covering window, 0 W with `pause_under`. The watts follow the frames.
 * `systemctl --user stop syncrain`, then `syncrain --power-sweep`: a phase with nothing, then the
   wallpaper as installed, the GTK host (`--host gtk`), build 4's timer, 20 and 15 fps, and behind a
   maximized and a full-screen window. Per phase: watts, frames, timing, CPU %, MiB, what drew it;

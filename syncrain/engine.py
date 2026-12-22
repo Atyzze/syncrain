@@ -54,6 +54,26 @@ def geometry(w: int, h: int, cols: int, scale: float = 1.0) -> dict:
             "sigma": 0.2 * cell / 4, "step_h": (1.0 / qw, 0.0), "step_v": (0.0, 1.0 / qh)}
 
 
+#: The snow's layers a frame can have (snow.frag's arrays).
+SNOW_LAYERS = 4
+
+
+def flake_grid(w: int, h: int, cells) -> tuple:
+    """The squares a w x h viewport's snow is looked for in, one a cell of each layer's grid
+    (`cells`: each layer's cell, in 1/1080 of the height): for each of the four layers how many
+    across and down, the count up to its end, and a 0 (flakes.vert's uFlakes)."""
+    u = h / 1080.0
+    out, end = [], 0
+    for i in range(SNOW_LAYERS):
+        across, down = 1, 0
+        if i < len(cells):
+            # as many as can show a part of themselves, wherever the grid has moved to
+            across, down = math.ceil(w / u / cells[i]) + 1, math.ceil(1080.0 / cells[i]) + 1
+        end += across * down
+        out += [float(across), float(down), float(end), 0.0]
+    return tuple(out)
+
+
 def grid_rows(width: int, height: int, cols: int) -> int:
     return math.ceil(height / (width / cols))
 

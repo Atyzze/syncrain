@@ -75,6 +75,25 @@ static void cover_fit(int sw, int sh, int iw, int ih, double scale[2], double of
 	}
 }
 
+/* engine.flake_grid: the squares snow may be in, each layer's across and down and the count up to
+ * its end. */
+static void flake_grid(struct geometry *g, const struct scene *scene, int w, int h)
+{
+	double u = h / 1080.0;
+	int end = 0;
+	for (int i = 0; i < SNOW_LAYERS; i++) {
+		int across = 1, down = 0;
+		if (i < scene->snow_layers) {
+			across = (int)ceil(w / u / scene->snow_cell[i]) + 1;
+			down = (int)ceil(1080.0 / scene->snow_cell[i]) + 1;
+		}
+		end += across * down;
+		double *f = &g->flakes[i * 4];
+		f[0] = across, f[1] = down, f[2] = end, f[3] = 0.0;
+	}
+	g->flake_squares = end;
+}
+
 void geometry_compute(struct geometry *g, const struct scene *scene, int w, int h, double scale)
 {
 	int cols = scene->cols;
@@ -111,6 +130,7 @@ void geometry_compute(struct geometry *g, const struct scene *scene, int w, int 
 	g->sigma = 0.2 * cell / 4;
 	g->step_h[0] = 1.0 / g->qw, g->step_h[1] = 0.0;
 	g->step_v[0] = 0.0, g->step_v[1] = 1.0 / g->qh;
+	flake_grid(g, scene, w, h);
 }
 
 /* engine.split_time: whole seconds since epoch0 as uint32 and the fraction, on a millisecond grid. */

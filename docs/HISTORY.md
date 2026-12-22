@@ -241,4 +241,9 @@ the lock screen lost PAM when every screen went), fixed most critical first, one
   start to 400MB after 2 days, please fix"; their `memory.log` and driver 615.78.08 at 16:43.
 * **After 48** (2026-10-30 13:56): "after a symbol has been locked in, we stop changing it, so that
   only during the rain fall does the actual symbol change"; build 49.
+* **After 50** (2026-12-22 12:47): "any other performance gains? but not 1-5% gains, I'm talking 25%
+  and above ... a smarter more efficient way to get the same visual effects with less resources
+  used"; build 51.
+* **After 51** (2026-12-22 15:20): "this build 51 isnt so much about reduced power gain as it is about
+  cleaned up glyphs shade no longer looking pixelated :)".
 * **Standing**: no long dashes in anything written to them.

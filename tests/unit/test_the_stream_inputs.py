@@ -121,7 +121,7 @@ def test_the_defaults_draw_the_theme_as_it_was():
     assert u[("composite", "uBloomK")] == (theme["rain"]["bloom"],)
     assert u[("composite", "uLogoGlowK")] == (theme["logo"]["glowStrength"],)
     assert u[("composite", "uCentreGlow")] == (1.0,) and u[("composite", "uBgGain")] == (1.0,)
-    assert u[("composite", "uSnowN")] == (len(theme["snow"]),)
+    assert u[("snow", "uSnowA")][:4] == tuple(theme["snow"][0][k] for k in ("cell", "speed", "density", "bright"))
 
 
 def test_each_option_reaches_its_uniform():
@@ -131,4 +131,38 @@ def test_each_option_reaches_its_uniform():
     assert u[("state", "uDensity")] == (theme["rain"]["density"] * 2.0,)
     assert u[("composite", "uCentreGlow")] == (0.0,) and u[("composite", "uLogoGlowK")] == (0.0,)
     assert u[("composite", "uBloomK")] == (theme["rain"]["bloom"] * 0.5,)
-    assert u[("composite", "uBgGain")] == (0.4,) and u[("composite", "uSnowN")] == (0,)
+    assert u[("composite", "uBgGain")] == (0.4,) and set(u[("snow", "uSnowA")]) == {0}
+
+
+def test_the_snow_is_looked_for_in_every_square_that_can_show_it():
+    """However far the snow has fallen or swayed, the squares of flake_grid, from the one at the
+    screen's top left corner on, reach its right and bottom edges; and there are no more than that
+    takes, a frame's work being theirs."""
+    import random
+    rnd = random.Random(51)
+    cells = [layer["cell"] for layer in engine.load_meta()["themes"]["nixos"]["snow"]]
+    for w, h in ((3840, 2160), (2560, 1440), (1366, 768), (390, 844), (5120, 1440), (150, 100), (64, 36)):
+        grid, end = engine.flake_grid(w, h, cells), 0
+        assert len(grid) == 16
+        for i, cell in enumerate(cells):
+            across, down, upto, _ = grid[i * 4:i * 4 + 4]
+            end += across * down
+            assert upto == end
+            wide = w / (h / 1080)
+            for _ in range(200):               # the first square starts up to a cell before the edge
+                start = -rnd.random() * cell
+                assert start + across * cell >= wide and start + down * cell >= 1080
+            assert (across - 2) * cell < wide and (down - 2) * cell < 1080
+    assert engine.flake_grid(1920, 1080, []) == (1.0, 0.0, 0.0, 0.0) * 4, "no snow, no squares"
+
+
+def test_every_shader_decides_the_stream_and_is_drawn_with():
+    """A shader file left out of the stream's files could change the picture under the same id."""
+    import os
+    from syncrain import build, renderer
+    there = set(os.listdir(os.path.join(engine.DATA_DIR, "shaders")))
+    assert there == set(renderer.SHADER_FILES.values())
+    assert {f"data/shaders/{name}" for name in there} <= set(build.STREAM_FILES)
+    assert set(renderer.VERTEX) == set(renderer.PROGRAMS)
+    bodies = renderer.shader_bodies()
+    assert not [n for n, body in bodies.items() if "//#include" in body]

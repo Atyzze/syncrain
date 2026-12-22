@@ -41,31 +41,30 @@ def page(root):
 #: Every picture option, as the page's URL says it and as the command line does.
 LOOK = {"speed": "0.5", "density": "1.7", "glow": "0.3", "bloom": "0.25", "bg-gain": "0.6", "snow": "off",
         "hieroglyphs": "0.6"}
-#: The bloom is blurred in 8-bit textures, whose last bit Chromium's rasterizer and Mesa's round
-#: differently, and the bloom's gain multiplies that: with it off the two are 0.03 apart, at the
-#: syncrain preset's gain of 5 1.24, all of it spread evenly. So the frames are compared at a gain of
-#: 1.25 (the option's 0.25, as matrix draws), and every other pass with the bloom off, to 0.15.
-EVEN_BLOOM = {"bloom": "0.25"}
+#: The bloom is blurred in ten bits a colour, whose last bit Chromium's rasterizer and Mesa's round
+#: differently, and the bloom's gain multiplies that: with the bloom off the two are 0.03 apart, at the
+#: syncrain preset's gain of 5 0.35, all of it spread evenly (in eight bits it was 1.4). So the frames
+#: are compared as they are drawn, to 0.7, and every other pass with the bloom off, to 0.15.
+CLOSE = 0.7
 
 
-@pytest.mark.parametrize("look", [EVEN_BLOOM, LOOK], ids=["defaults", "every-option"])
+@pytest.mark.parametrize("look", [{}, LOOK], ids=["defaults", "every-option"])
 def test_the_page_and_the_app_draw_the_same_frame(page, app, tmp_path, look):
     web, native = tmp_path / "web.png", tmp_path / "native.png"
     page("shot", web, 1280, 720, f"t={MOMENT}&hud=0" + "".join(f"&{k}={v}" for k, v in look.items()))
     options = [x for k, v in look.items() for x in ("--" + k, v)]
     done = app(["--window", "--size", "1280x720", "--time", str(MOMENT), "--screenshot", str(native), *options])
     assert done.returncode == 0, done.stderr
-    assert mean_abs_diff(web, native) < 1.0
+    assert mean_abs_diff(web, native) < CLOSE
 
 
 def test_a_narrow_wallpaper_page_draws_what_a_narrow_desktop_does(page, app, tmp_path):
     """Under 768 px a cell stops shrinking at 12 px on both, so both show the middle of the stream."""
     web, native = tmp_path / "web.png", tmp_path / "native.png"
-    page("shot", web, 640, 360, f"t={MOMENT}&hud=0&bloom={EVEN_BLOOM['bloom']}")
-    done = app(["--window", "--size", "640x360", "--time", str(MOMENT), "--screenshot", str(native),
-                "--bloom", EVEN_BLOOM["bloom"]])
+    page("shot", web, 640, 360, f"t={MOMENT}&hud=0")
+    done = app(["--window", "--size", "640x360", "--time", str(MOMENT), "--screenshot", str(native)])
     assert done.returncode == 0, done.stderr
-    assert mean_abs_diff(web, native) < 1.0
+    assert mean_abs_diff(web, native) < CLOSE
 
 
 @pytest.mark.parametrize("look", [{}, LOOK, dict(LOOK, preset="nixos")],
@@ -86,10 +85,11 @@ def test_a_screen_whose_quarter_is_no_whole_number_draws_as_the_desktop_does(pag
     """1050 rows: a quarter is 262.5, which Python rounds to 262 and Math.round to 263; the blur
     passes then had other sizes on the page than on the desktop."""
     web, native = tmp_path / "web.png", tmp_path / "native.png"
-    page("shot", web, 1680, 1050, f"t={MOMENT}&hud=0&bloom=0.25")
-    done = app(["--window", "--size", "1680x1050", "--time", str(MOMENT), "--screenshot", str(native), "--bloom", "0.25"])
+    page("shot", web, 1680, 1050, f"t={MOMENT}&hud=0")
+    done = app(["--window", "--size", "1680x1050", "--time", str(MOMENT), "--screenshot", str(native)])
     assert done.returncode == 0, done.stderr
-    assert mean_abs_diff(web, native) < 1.0
+    # 0.28 here, and 0.56 with the page's quarter rounded the other way
+    assert mean_abs_diff(web, native) < 0.4
 
 
 def test_a_moment_between_milliseconds_is_drawn_as_its_millisecond(page):
@@ -186,7 +186,7 @@ def test_a_settings_file_draws_the_same_frame_on_the_page_and_the_desktop(page, 
     done = app(["--window", "--size", "1280x720", "--time", str(MOMENT), "--screenshot", str(native),
                 "--config", str(settings)])
     assert done.returncode == 0, done.stderr
-    assert mean_abs_diff(web, native) < 1.0
+    assert mean_abs_diff(web, native) < CLOSE
 
 
 def test_what_the_settings_panel_saves_the_desktop_takes(page, tmp_path):
@@ -279,7 +279,7 @@ def test_the_new_look_settings_draw_the_same_frame_on_the_page_and_the_desktop(p
         done = app(["--window", "--size", "1280x720", "--time", str(MOMENT), "--screenshot", str(native),
                     "--config", str(path)])
         assert done.returncode == 0, done.stderr
-        assert mean_abs_diff(web, native) < 1.0, layout
+        assert mean_abs_diff(web, native) < CLOSE, layout
 
 
 def test_one_flavour_and_no_cycle_draws_as_the_desktop_does(page, app, tmp_path):
@@ -287,14 +287,12 @@ def test_one_flavour_and_no_cycle_draws_as_the_desktop_does(page, app, tmp_path)
     are a picture of their own: the page draws it as the desktop does with the same two options.
     (Over nixos, whose own values they are, the two pages could not differ.)"""
     one, native, preset = tmp_path / "one.png", tmp_path / "native.png", tmp_path / "preset.png"
-    # the bloom at 0.25, as the frames above are compared (EVEN_BLOOM: the preset's gain multiplies
-    # the last bit the two rasterizers round apart)
-    page("shot", one, 640, 360, f"t={MOMENT}&hud=0&preset=syncrain&flavours=1&cycle=0&bloom=0.25")
+    page("shot", one, 640, 360, f"t={MOMENT}&hud=0&preset=syncrain&flavours=1&cycle=0")
     done = app(["--window", "--size", "640x360", "--time", str(MOMENT), "--screenshot", str(native),
-                "--config", "none", "--preset", "syncrain", "--flavours", "1", "--cycle", "0", "--bloom", "0.25"])
+                "--config", "none", "--preset", "syncrain", "--flavours", "1", "--cycle", "0"])
     assert done.returncode == 0, done.stderr
-    assert mean_abs_diff(one, native) < 1.0
-    page("shot", preset, 640, 360, f"t={MOMENT}&hud=0&preset=syncrain&bloom=0.25")
+    assert mean_abs_diff(one, native) < CLOSE
+    page("shot", preset, 640, 360, f"t={MOMENT}&hud=0&preset=syncrain")
     assert mean_abs_diff(one, preset) > 1.0, "one flavour is another picture than 64"
 
 

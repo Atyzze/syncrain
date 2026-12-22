@@ -6,9 +6,16 @@ Where syncrain runs. The build sandbox: `docs/agent/ENVIRONMENT.md`.
 
 * CachyOS, KDE Plasma 6 on Wayland, Konsole with fish, two screens; Python 3.14, gtk4-layer-shell
   1.3.0. Pacman snapshots the system around every transaction.
-* AMD Ryzen 9 9950X3D, about 92 GiB of RAM; NVIDIA GeForce RTX 5090 (idles at 50 W with both
+* AMD Ryzen 9 9950X3D, about 92 GiB of RAM; NVIDIA GeForce RTX 5090 (idles at 46 to 50 W with both
   screens on).
-* syncrain there (sweep of build 8, 2026-10-09): the native wallpaper 123 MiB and 0.9% of a core at
+* syncrain there (sweep of build 51, 2026-12-22, driver 620.85.02): the native wallpaper 122 MiB and
+  1.7% of a core at 30 fps, the GTK host 206 MiB and 4.0%; +8.2 W at 30 fps, +4.3 W at 20, +3.2 W at
+  15, about 0.14 J a frame per screen; +7 W behind a covering window (`pause_under` never); 100% even
+  and steady. Build 49 the same day: +8.5, +5.5 and +3.6 W.
+* Idle there: the card's memory at its full 13,801 MHz with nothing drawn (P1), the screens at about
+  120 Hz (30 fps is every 4th refresh). Two screens at 120 Hz or more are known to hold it there; not
+  confirmed to be the cause here (one at 60 Hz for a sweep would tell).
+* The sweep of build 8 (2026-10-09): the native wallpaper 123 MiB and 0.9% of a core at
   30 fps, the GTK host (`--host gtk`) 205 MiB and 4.7%; +11.9 W at 30 fps, +7.3 W at 20, +3.5 W at
   15, about 0.17 J a frame per screen; 0 W behind a covering window; 97 to 100% even and steady.
   The home of these numbers; the other documents point here.

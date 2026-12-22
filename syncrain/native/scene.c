@@ -2,14 +2,15 @@
  * text header, line by line up to "end", and then the shader sources and pixels the header points
  * into. Offsets count from the first byte after the "end" line.
  *
- *   syncrain-scene-2
+ *   syncrain-scene-3
  *   describe syncrain build 8 (stream 48e6bf9c)
  *   epoch0 1704067200
  *   cols 64
  *   keep logo <size> <drift> | keep mask <x0> <y0> <x1> <y1> <drift> | keep none
  *   bg <width> <height>                          (only with a background image)
+ *   snow <cell>...                               (only when it snows: each layer's cell)
  *   lock-rest <seconds>                          (only when set: the lock screen's rest; the wallpaper ignores it)
- *   shader <vert|state|field|glyphs|blur|composite> <offset> <length>
+ *   shader <vert|cells|taps|flakes|state|field|glyphs|blur|composite|snow> <offset> <length>
  *   texture <atlas|table|words|logo|bg|mask> <width> <height> <nearest|linear|mip> <offset> <length>
  *   uniform <program> <name> <i|ui|f|f2|f3|f4|f4v> <values...>
  *   kwin-script <offset> <length>
@@ -29,9 +30,10 @@
 
 #include "syncrain.h"
 
-#define CONTRACT "syncrain-scene-2"
+#define CONTRACT "syncrain-scene-3"
 
-static const char *const PROGRAMS[PROGRAM_COUNT] = { "state", "field", "glyphs", "blur", "composite" };
+static const char *const PROGRAMS[PROGRAM_COUNT] = { "state", "field", "glyphs", "blur", "composite", "snow" };
+static const char *const VERTICES[VERTEX_COUNT] = { "vert", "cells", "taps", "flakes" };
 static const char *const TEXTURES[TEXTURE_COUNT] = { "atlas", "table", "words", "logo", "bg", "mask" };
 static const char *const FILTERS[] = { "nearest", "linear", "mip" };
 
@@ -148,7 +150,7 @@ bool scene_load(struct scene *scene, int fd, char *why, size_t why_size)
 	const char *data = end;
 	size_t data_size = (size_t)(stop - end);
 	scene->keep = KEEP_NONE;
-	bool shader[PROGRAM_COUNT + 1] = { false };
+	bool shader[PROGRAM_COUNT] = { false }, vertex[VERTEX_COUNT] = { false };
 	int capacity = 0;
 	char line[4096];
 	bool first = true;
@@ -215,6 +217,14 @@ bool scene_load(struct scene *scene, int fd, char *why, size_t why_size)
 			scene->bg_width = (int)w;
 			scene->bg_height = (int)h;
 			seen_bg = true;
+		} else if (strcmp(word[0], "snow") == 0 && n >= 2 && n <= 1 + SNOW_LAYERS) {
+			if (scene->snow_layers)
+				FAIL("the scene says the snow's cells twice");
+			for (int i = 1; i < n; i++) {
+				if (!whole(word[i], 1, 65536, &whole_value))
+					FAIL("a snow layer's cell is no number");
+				scene->snow_cell[scene->snow_layers++] = (double)whole_value;
+			}
 		} else if (strcmp(word[0], "lock-rest") == 0 && n == 2) {
 			double rest;
 			if (scene->lock_rest > 0.0 || !real(word[1], &rest) || !(rest > 0.0 && rest <= 86400.0))
@@ -224,11 +234,12 @@ bool scene_load(struct scene *scene, int fd, char *why, size_t why_size)
 			struct blob b;
 			if (!span(word[2], word[3], data, data_size, &b))
 				FAIL("shader %s lies outside the scene", word[1]);
-			if (strcmp(word[1], "vert") == 0) {
-				if (shader[PROGRAM_COUNT])
-					FAIL("the vertex shader twice");
-				scene->vertex = b;
-				shader[PROGRAM_COUNT] = true;
+			int v = lookup(word[1], VERTICES, VERTEX_COUNT);
+			if (v >= 0) {
+				if (vertex[v])
+					FAIL("the vertex shader %s twice", word[1]);
+				scene->vertex[v] = b;
+				vertex[v] = true;
 			} else {
 				int k = lookup(word[1], PROGRAMS, PROGRAM_COUNT);
 				if (k < 0 || shader[k])
@@ -298,9 +309,12 @@ bool scene_load(struct scene *scene, int fd, char *why, size_t why_size)
 		FAIL("the scene names no contract");
 	if (!scene->describe[0] || scene->cols <= 0)
 		FAIL("the scene names no build or columns");
-	for (int i = 0; i <= PROGRAM_COUNT; i++)
+	for (int i = 0; i < PROGRAM_COUNT; i++)
 		if (!shader[i])
-			FAIL("the scene lacks the %s shader", i < PROGRAM_COUNT ? PROGRAMS[i] : "vertex");
+			FAIL("the scene lacks the %s shader", PROGRAMS[i]);
+	for (int i = 0; i < VERTEX_COUNT; i++)
+		if (!vertex[i])
+			FAIL("the scene lacks the vertex shader %s", VERTICES[i]);
 	for (int i = 0; i < TEXTURE_COUNT; i++)
 		if (!scene->texture[i].set)
 			FAIL("the scene lacks the %s texture", TEXTURES[i]);
@@ -322,7 +336,8 @@ void scene_unmap(struct scene *scene)
 		munmap(scene->map, scene->map_size);
 	scene->map = NULL;
 	scene->map_size = 0;
-	scene->vertex = (struct blob){ 0 };
+	for (int i = 0; i < VERTEX_COUNT; i++)
+		scene->vertex[i] = (struct blob){ 0 };
 	for (int i = 0; i < PROGRAM_COUNT; i++)
 		scene->fragment[i] = (struct blob){ 0 };
 	for (int i = 0; i < TEXTURE_COUNT; i++)
@@ -336,19 +351,22 @@ void scene_unmap(struct scene *scene)
 
 bool scene_drop_pixels(struct scene *scene)
 {
-	size_t size = scene->vertex.size;
+	struct blob *all[VERTEX_COUNT + PROGRAM_COUNT];
+	int n = 0;
+	for (int i = 0; i < VERTEX_COUNT; i++)
+		all[n++] = &scene->vertex[i];
 	for (int i = 0; i < PROGRAM_COUNT; i++)
-		size += scene->fragment[i].size;
+		all[n++] = &scene->fragment[i];
+	size_t size = 0;
+	for (int i = 0; i < n; i++)
+		size += all[i]->size;
 	char *kept = malloc(size ? size : 1);
 	if (!kept) {
 		scene_unmap(scene);
 		return false;
 	}
 	char *p = kept;
-	struct blob *all[PROGRAM_COUNT + 1] = { &scene->vertex };
-	for (int i = 0; i < PROGRAM_COUNT; i++)
-		all[i + 1] = &scene->fragment[i];
-	for (int i = 0; i <= PROGRAM_COUNT; i++) {
+	for (int i = 0; i < n; i++) {
 		memcpy(p, all[i]->data, all[i]->size);
 		all[i]->data = p;
 		p += all[i]->size;

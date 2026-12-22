@@ -411,6 +411,8 @@ def test_opengl_made_anew_gives_the_driver_s_memory_back_and_keeps_the_picture(r
         subprocess.run(["swaymsg", "-q", "create_output"], env=sway_env, check=True)
         env = wallpaper_env(root, session, SYNCRAIN_MEMORY_SECONDS="1", SYNCRAIN_RENEW_MIB="0",
                             XDG_STATE_HOME=str(state))
+        empty = tmp_path / "empty.png"
+        grab(session, empty)
         proc, line = start(root, env, "--time", str(MOMENT))
         record = state / "syncrain" / "memory.log"
 
@@ -420,7 +422,7 @@ def test_opengl_made_anew_gives_the_driver_s_memory_back_and_keeps_the_picture(r
         try:
             assert HOSTS["native"] in line and "2 screens" in line, line + said_when_stopped(proc)
             first = tmp_path / "first.png"
-            grab_settled(session, first)
+            grab_settled(session, first, unlike=empty)     # the rain, not the screen before it
             grabs = 0
             deadline = time.monotonic() + 60
             while len(lines("after renewal")) < 3 and time.monotonic() < deadline:

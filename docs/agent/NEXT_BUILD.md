@@ -1,11 +1,14 @@
-# The next build is 51
+# The next build is 52
 
 The first line is parsed: `# The next build is <N>`, exactly one above `BUILD_NUMBER`.
 
-## Build 51
+## Build 52
 
-* Read what the operator sent last, and what they changed on `main` since build 50 (`git log`);
+* Read what the operator sent last, and what they changed on `main` since build 51 (`git log`);
   answer in one plain sentence first.
+* Build 51 is on their desktop and measured (`docs/agent/TARGET_ENVIRONMENT.md`). If they ask for
+  fewer watts again: fewer frames or `pause_under`, not faster drawing; and their idle desktop's
+  memory clock, which no build of ours moves.
 * Build 50 on their desktop: "Caps Lock is on" in the login box and the lock screen's box, on
   every screen, gone again with the key; the rain's colours as their line draws them.
 * Build 48's renewal on their desktop: the record (`syncrain --diagnose`) should show "OpenGL made

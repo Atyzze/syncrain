@@ -11,7 +11,8 @@
 
 int selftest(const char *what);
 
-/* "w h cols keep size drift x0 y0 x1 y1 bg_w bg_h" -> the per-size values a frame sets */
+/* "w h cols keep size drift x0 y0 x1 y1 bg_w bg_h scale layers c0 c1 c2 c3" -> the per-size values a
+ * frame sets */
 static int geometry_lines(void)
 {
 	char line[1024], keep[16];
@@ -19,16 +20,20 @@ static int geometry_lines(void)
 		struct scene s = { 0 };
 		int w, h;
 		double b[4], scale;
-		if (sscanf(line, "%d %d %d %15s %lf %lf %lf %lf %lf %lf %d %d %lf", &w, &h, &s.cols, keep, &s.logo_size,
-		           &s.drift, &b[0], &b[1], &b[2], &b[3], &s.bg_width, &s.bg_height, &scale) != 13)
+		if (sscanf(line, "%d %d %d %15s %lf %lf %lf %lf %lf %lf %d %d %lf %d %lf %lf %lf %lf", &w, &h, &s.cols, keep, &s.logo_size,
+		           &s.drift, &b[0], &b[1], &b[2], &b[3], &s.bg_width, &s.bg_height, &scale, &s.snow_layers,
+		           &s.snow_cell[0], &s.snow_cell[1], &s.snow_cell[2], &s.snow_cell[3]) != 18)
 			return 2;
 		s.keep = strcmp(keep, "logo") == 0 ? KEEP_LOGO : strcmp(keep, "mask") == 0 ? KEEP_MASK : KEEP_NONE;
 		memcpy(s.mask_bbox, b, sizeof b);
 		struct geometry g;
 		geometry_compute(&g, &s, w, h, scale);
-		printf("%d %d %d %d %a %a %a %a %a %a %a %a %a %a %a %a %a %a %a\n", g.cols, g.rows, g.qw, g.qh, g.cell, g.col0,
+		printf("%d %d %d %d %a %a %a %a %a %a %a %a %a %a %a %a %a %a %a", g.cols, g.rows, g.qw, g.qh, g.cell, g.col0,
 		       g.keep[0], g.keep[1], g.keep[2], g.keep[3], g.bg_scale[0], g.bg_scale[1], g.bg_offset[0], g.bg_offset[1],
 		       g.sigma, g.step_h[0], g.step_h[1], g.step_v[0], g.step_v[1]);
+		for (int i = 0; i < SNOW_LAYERS * 4; i++)
+			printf(" %a", g.flakes[i]);
+		printf("\n");
 	}
 	return 0;
 }

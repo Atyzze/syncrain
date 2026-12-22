@@ -27,8 +27,8 @@ base it is built for; the installer covers the four big families: Arch, Debian, 
   then; whole sentences can too (`WAKE UP`, up to 30 characters, in your own words).
 * **Two more presets**: `nixos` (ice blue, snow) and `matrix` (classic green). Every colour,
   speed, the logo (or a picture of your own), the symbols and the words can be changed.
-* **Your desktop wallpaper**: a small native program (under 1% of a core, and about 11 W at 30 fps
-  on two screens of the operator's RTX 5090, measured before the default had snow); on KDE Plasma a
+* **Your desktop wallpaper**: a small native program (under 2% of a core, and about 8 W at 30 fps
+  on two screens of the operator's RTX 5090); on KDE Plasma a
   screen under a full-screen or maximized window can be left undrawn (`"pause_under"`, off by default).
 * **Optional**: the rain as your login screen (greetd, with a login box on every screen) and as
   KDE Plasma's lock screen (the rain stays live; the box appears when you move the mouse or press

@@ -33,9 +33,8 @@ DATA = os.path.join(ROOT, 'syncrain', 'data')
 SH = os.path.join(DATA, 'shaders')
 sys.path.insert(0, ROOT)
 from syncrain import build, glyphs  # noqa: E402
+from syncrain.renderer import SHADER_FILES  # noqa: E402
 
-SHADER_FILES = {'common': 'common.glsl', 'rain': 'rain.glsl', 'vert': 'fullscreen.vert', 'state': 'state.frag',
-                'field': 'field.frag', 'glyphs': 'glyphs.frag', 'blur': 'blur.frag', 'composite': 'composite.frag'}
 BLOCK = re.compile(r'/\*@([A-Z]+)\*/(.*?)/\*@/\1\*/', re.S)
 
 

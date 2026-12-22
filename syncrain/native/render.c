@@ -1,4 +1,4 @@
-/* EGL for the native wallpaper: one OpenGL context, a window surface per screen; the six passes
+/* EGL for the native wallpaper: one OpenGL context, a window surface per screen; the seven passes
  * themselves are passes.c's.
  *
  * One OpenGL context draws every screen: each screen's EGL window surface is made current in turn,

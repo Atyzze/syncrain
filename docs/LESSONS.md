@@ -8,8 +8,10 @@ Rules learned by shipping their opposite, one line each. When and how: `docs/HIS
   NVIDIA. Take what comes and check it.
 * **Force the failures the sandbox can't have.** Mesa hides what NVIDIA refuses, so the lanes run
   OpenGL ES only, desktop OpenGL only, and none.
-* **On a fast card the watts are a frame count**: about 0.17 J a frame per screen. Fewer frames
+* **On a fast card the watts are a frame count**: about 0.14 J a frame per screen. Fewer frames
   save power; faster code or fewer pixels barely do.
+* **A software renderer's time is no forecast of a fast card's watts**: 60% less drawing there saved 3 to
+  22% here (build 51).
 * **Compare watts within one sweep**: a row moves by a watt or more from run to run.
 * **Copies cost more than drawing**: GTK's Vulkan hand-over cost 25.5 W, its OpenGL path 10.6 W.
 * **A language buys memory and processor time, not watts**: C 123 MiB and 0.9% of a core, Python
@@ -122,8 +124,15 @@ Rules learned by shipping their opposite, one line each. When and how: `docs/HIS
 
 * **Time as a float since 1970 loses the fraction**: whole seconds since 2024 plus the fraction.
 * **Anything periodic needs whole cycles per hour**, or it jumps when the hour restarts.
-* **Atlas lookups need explicit gradients**, or cell edges pick the wrong mip level.
+* **Atlas lookups need their mip level said**, or cell edges pick the wrong one.
 * **Integer hashing is the only randomness bit-exact on every GPU.**
+* **Work out once what many pixels share**: a cell's colours at its corners, the clock's angles once,
+  and a square around each snowflake rather than every pixel asking for one (build 51: about 60% less
+  drawing).
+* **A value run between two corners rounds by where the window is** and which way up it is drawn:
+  hand it on flat, or two hosts differ by a pixel here and there.
+* **What is multiplied after needs its bits before**: an 8-bit glow times 9.5 drew squares; ten bits a
+  colour take the same four bytes.
 * **A loop shows on a wallpaper within seconds** (the GIFs before build 1).
 * **A frame is a function of the clock**: for a fault seen on screen, ask for the minute, and draw
   that moment again.

@@ -18,7 +18,10 @@ struct wl_surface;
  * from the same code the GTK host uses: the shader sources, the textures' pixels, the uniforms set
  * once. It arrives as a memfd and is unmapped once it is on the graphics card. */
 
-enum program { PROGRAM_STATE, PROGRAM_FIELD, PROGRAM_GLYPHS, PROGRAM_BLUR, PROGRAM_COMPOSITE, PROGRAM_COUNT };
+enum program { PROGRAM_STATE, PROGRAM_FIELD, PROGRAM_GLYPHS, PROGRAM_BLUR, PROGRAM_COMPOSITE, PROGRAM_SNOW, PROGRAM_COUNT };
+/* The vertex shaders the programs share (renderer.py, VERTEX): one triangle over everything, the
+ * grid's cells, the blur's triangle with its weights, a square around each snowflake. */
+enum vertex { VERTEX_FULLSCREEN, VERTEX_CELLS, VERTEX_TAPS, VERTEX_FLAKES, VERTEX_COUNT };
 /* The textures every frame reads, in the order a frame binds them (renderer.py, STATIC_TEXTURES). */
 enum texture { TEXTURE_ATLAS, TEXTURE_TABLE, TEXTURE_WORDS, TEXTURE_LOGO, TEXTURE_BG, TEXTURE_MASK, TEXTURE_COUNT };
 enum filter { FILTER_NEAREST, FILTER_LINEAR, FILTER_MIP };
@@ -37,6 +40,7 @@ struct texture_source {
 };
 
 #define UNIFORM_VALUES 64
+#define SNOW_LAYERS 4
 
 struct uniform_source {
 	enum program program;
@@ -54,8 +58,10 @@ struct scene {
 	enum keep keep;                     /* which cells the hidden words keep clear */
 	double logo_size, drift, mask_bbox[4];
 	int bg_width, bg_height;            /* 0 without a background image */
+	double snow_cell[SNOW_LAYERS];      /* each snow layer's cell, in 1/1080 of the height; none: no snow */
+	int snow_layers;
 	double lock_rest;                   /* the lock screen's rest after this many seconds; 0: never */
-	struct blob vertex, fragment[PROGRAM_COUNT];
+	struct blob vertex[VERTEX_COUNT], fragment[PROGRAM_COUNT];
 	struct texture_source texture[TEXTURE_COUNT];
 	struct uniform_source *uniform;
 	int uniforms;
@@ -86,6 +92,8 @@ struct geometry {
 	int width, height, cols, rows, qw, qh;
 	double cell, col0, scale;
 	double keep[4], bg_scale[2], bg_offset[2], sigma, step_h[2], step_v[2];
+	double flakes[SNOW_LAYERS * 4];     /* engine.flake_grid: the squares the snow is looked for in */
+	int flake_squares;
 };
 
 /* scale: of the screen's own pixels the viewport is drawn at (--scale below 1), so the smallest cell

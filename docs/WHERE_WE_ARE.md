@@ -1,4 +1,4 @@
-# Where we are, at build 50
+# Where we are, at build 51
 
 The project on one page. Detail: `docs/agent/HANDOFF.md`.
 
@@ -11,11 +11,13 @@ plain text by design: the text means the machine is not up yet, the rain that it
 
 ## Where it stands
 
-* **Your desktop** (KDE Plasma, RTX 5090, two screens): a small C program, 123 MiB and 0.9% of a
-  core at 30 fps, about 11 W; covered screens can be left undrawn (0 W, `pause_under`, off in your
+* **Your desktop** (KDE Plasma, RTX 5090, two screens): a small C program, 122 MiB and 1.7% of a
+  core at 30 fps, about 8 W; covered screens can be left undrawn (0 W, `pause_under`, off in your
   file), every frame lands on the refresh, freed memory goes back every five minutes, and what
   NVIDIA's 615 driver keeps for each frame goes back too (build 48: OpenGL made anew when the heap
   has grown 32 MiB, without a gap on screen).
+* **The glow** (build 51): smooth round the symbols, where it was made of small squares. Drawn with
+  less work too: about 1 W less on your card (12%), 20% less processor time.
 * **The rain's symbols** (build 49): a symbol changes only while a falling head is on it; once
   the head has passed, it keeps still and fades as it is.
 * **The colours** (build 50): your own line of 2026-11-05 (`smoothstep`), released.
@@ -45,7 +47,7 @@ plain text by design: the text means the machine is not up yet, the rain that it
 * **Your NixOS flavour** (build 33): `nix flake init -t github:Atyzze/syncrain` over your own
   `/etc/nixos`, kept whole, `nixos-rebuild switch`: Plasma 6 with the rain as wallpaper, login and lock screen.
   The whole system builds here; no machine has booted it yet.
-* **On GitHub**: github.com/Atyzze/syncrain, every build up to 50.
+* **On GitHub**: github.com/Atyzze/syncrain, every build up to 51.
 
 ## What comes next
 

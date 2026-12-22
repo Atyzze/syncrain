@@ -5,7 +5,7 @@ OpenGL or OpenGL ES, through EGL or GLX, on any distribution (Nix included, wher
 not on a search path). libepoxy keeps one pointer per function, `epoxy_glUseProgram` and so on;
 calling those pointers through ctypes is one C call per OpenGL call. The wrapper library this
 replaces (PyOpenGL) imported a module per OpenGL version and extension, a hundred thousand Python
-objects, and numpy when it was installed, for the forty calls a frame makes.
+objects, and numpy when it was installed, for the hundred calls a frame makes.
 
 Every function here must be called with a context current (a GLArea's render or realize handler,
 or a context made current by hand); libepoxy resolves a function the first time it is called, for
@@ -22,8 +22,10 @@ import os
 
 # The enums syncrain uses (khronos.org/registry/OpenGL/api/GL/glcorearb.h).
 GL_NO_ERROR = 0
+GL_ONE = 1
 GL_TRIANGLES = 0x0004
 GL_COLOR_BUFFER_BIT = 0x00004000
+GL_CULL_FACE = 0x0B44
 GL_BLEND = 0x0BE2
 GL_DEPTH_TEST = 0x0B71
 GL_SCISSOR_TEST = 0x0C11
@@ -44,6 +46,8 @@ GL_TEXTURE_WRAP_S = 0x2802
 GL_TEXTURE_WRAP_T = 0x2803
 GL_CLAMP_TO_EDGE = 0x812F
 GL_RGBA8 = 0x8058
+GL_RGB10_A2 = 0x8059
+GL_UNSIGNED_INT_2_10_10_10_REV = 0x8368
 GL_TEXTURE0 = 0x84C0
 GL_QUERY_RESULT = 0x8866
 GL_TIME_ELAPSED = 0x88BF
@@ -74,6 +78,7 @@ SIGNATURES = {
     "glBindFramebuffer": (None, (_u, _u)),
     "glBindTexture": (None, (_u, _u)),
     "glBindVertexArray": (None, (_u,)),
+    "glBlendFunc": (None, (_u, _u)),
     "glBlitFramebuffer": (None, (_i, _i, _i, _i, _i, _i, _i, _i, _u, _u)),
     "glCheckFramebufferStatus": (_u, (_u,)),
     "glCompileShader": (None, (_u,)),
@@ -87,6 +92,7 @@ SIGNATURES = {
     "glDetachShader": (None, (_u, _u)),
     "glDisable": (None, (_u,)),
     "glDrawArrays": (None, (_u, _i, _sz)),
+    "glEnable": (None, (_u,)),
     "glEndQuery": (None, (_u,)),
     "glFinish": (None, ()),
     "glFramebufferTexture2D": (None, (_u, _u, _u, _u, _i)),

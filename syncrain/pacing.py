@@ -21,7 +21,7 @@ from __future__ import annotations
 import math
 
 #: Microseconds before its refresh that a frame is asked for, beyond half a refresh. GTK's paint (the
-#: six passes, GTK's own frame, the commit) and the compositor's deadline before the refresh both have
+#: seven passes, GTK's own frame, the commit) and the compositor's deadline before the refresh both have
 #: to fit, with room either side, so that a frame that takes a little longer, or a compositor that
 #: starts a little earlier, never moves a frame to the next refresh.
 LEAD_US = 6000

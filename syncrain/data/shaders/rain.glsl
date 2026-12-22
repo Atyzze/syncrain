@@ -1,19 +1,9 @@
-// Crisp glyph colour for a screen pixel (used at full resolution and, for the bloom source, at 1/4).
+// A cell's colours, worked out once a cell by cells.vert: every pixel of a cell shares them.
 uniform int uCols, uRows;
-uniform float uCell;         // cell size in pixels
-uniform float uColOffset;    // first visible column (narrow screens show the middle of the 64-column stream)
-uniform sampler2D uState;
-uniform sampler2D uAtlas;    // 16 slots a row, uAtlasRows rows, each covering 1.5 x 1.5 cells, glyph centred
-uniform int uAtlasRows;
 uniform vec3 cDeep, cMid, cPale, cHead;
 uniform int uContrast;
 uniform int uFlavours;       // colours at once: each column one of this many hues round the wheel (1: as given)
 uniform int uFlavourWave;    // 1: the hues follow the columns in order, a rainbow across the stream; 0: by hash
-
-vec4 cellState(ivec2 c) {
-    if (c.x < 0 || c.y < 0 || c.x >= uCols || c.y >= uRows) return vec4(0.0);
-    return texelFetch(uState, c, 0);
-}
 
 // A column's turn of the hue wheel. By the channel's hash the columns are as the stream's, the same
 // on every machine; as a wave they go round the wheel once across the 64 columns.
@@ -24,19 +14,12 @@ float flavourTurns(int col) {
     return float(k) / float(uFlavours);
 }
 
-// px: pixel position in full-resolution screen pixels, origin top-left
-vec3 rainGlyph(vec2 px, float cell) {
-    vec2 pc = px / cell + vec2(uColOffset, 0.0);
-    vec2 grid = vec2(16.0, float(uAtlasRows));
-    vec2 gdx = dFdx(pc) / (1.5 * grid), gdy = dFdy(pc) / (1.5 * grid);   // explicit gradients: no seams at cell edges
-    ivec2 ci = ivec2(floor(pc));
-    vec4 st = cellState(ci);
-    if (st.r < 0.003) return vec3(0.0);
-    vec2 f = pc - vec2(ci);
-    int gi = int(st.b * 255.0 + 0.5) + 256 * int(st.a * 255.0 + 0.5);
-    vec2 auv = (vec2(float(gi % 16), float(gi / 16)) + (f + 0.25) / 1.5) / grid;
-    float g = textureGrad(uAtlas, auv, gdx, gdy).r;
-    float B = st.r, W = st.g;
+// a colour as a column shows it
+vec3 inFlavour(vec3 c, float turns) { return turns > 0.0 ? max(hueRotate(c, hueTurn(turns)), 0.0) : c; }
+
+// The colour of a cell's glyph where it covers a pixel whole, from the cell's brightness and
+// whiteness (state.frag); a pixel's own is this times how much of it the glyph covers.
+vec3 glyphColour(float B, float W, float turns) {
     vec3 ramp = cMid;
     float whiteCut = 0.6;
     if (uContrast == 1) {                    // deep -> mid -> pale with brightness
@@ -45,7 +28,5 @@ vec3 rainGlyph(vec2 px, float cell) {
         ramp = wd * cDeep + max(0.0, 1.0 - wd - wp) * cMid + wp * cPale;
         whiteCut = 0.55;
     }
-    vec3 c = g * (B * (1.0 - whiteCut * W) * ramp + W * cHead);
-    float t = flavourTurns(ci.x);
-    return t > 0.0 ? max(hueRotate(c, t), 0.0) : c;
+    return inFlavour(B * (1.0 - whiteCut * W) * ramp + W * cHead, turns);
 }

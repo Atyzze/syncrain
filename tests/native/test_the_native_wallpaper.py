@@ -24,7 +24,7 @@ import pytest
 from tests.conftest import need
 
 from syncrain import engine, native, pacing
-from syncrain.renderer import Renderer, geometry
+from syncrain.renderer import Renderer, geometry, snow_layers
 
 #: Refresh intervals in microseconds, as GTK and the native wallpaper compute them from a screen's
 #: mode (1e9 / millihertz): 60, 59.94, 75, 120, 141.33, 144, 165 and 240 Hz.
@@ -71,20 +71,22 @@ def test_the_geometry_is_the_python_host_s_to_the_last_bit(native_wallpaper):
                 r.bg_size = bg
                 keep = r.keep_mode()
                 size = keep[1] if keep[0] == "logo" else 0.0
+                snow = [layer["cell"] for layer in snow_layers(r)]
                 box = keep[1] if keep[0] == "mask" else (0.0, 0.0, 0.0, 0.0)
                 for (w, h), scale in zip(sizes, itertools.cycle((1.0, 1.0, 0.5, 0.3, 0.25))):
                     r.cell_scale = scale          # --scale: drawn into fewer pixels
                     cases.append(geometry(w, h, r.cols, r))
                     lines.append(" ".join([str(w), str(h), str(r.cols), keep[0], float(size).hex(), float(drift).hex(),
                                            *(float(v).hex() for v in box), str(bg[0] if bg else 0),
-                                           str(bg[1] if bg else 0), float(scale).hex()]))
+                                           str(bg[1] if bg else 0), float(scale).hex(), str(len(snow)),
+                                           *(str(c) for c in (snow + [0] * 4)[:4])]))
     out = selftest(native_wallpaper, "geometry", lines)
     assert len(out) == len(cases)
     for g, line, given in zip(cases, out, lines):
         words = line.split()
         assert [int(v) for v in words[:4]] == [g.cols, g.rows, g.qw, g.qh], given
         floats = [float.fromhex(v) for v in words[4:]]
-        want = [g.cell, g.col0, *g.keep, *g.scale, *g.offset, g.sigma, *g.step_h, *g.step_v]
+        want = [g.cell, g.col0, *g.keep, *g.scale, *g.offset, g.sigma, *g.step_h, *g.step_v, *g.flakes]
         assert floats == [float(v) for v in want], given
 
 

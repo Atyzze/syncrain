@@ -1,11 +1,11 @@
-"""OpenGL renderer for the GTK host: the same six passes as the web runner (`syncrain/gl.py` calls).
+"""OpenGL renderer for the GTK host: the same seven passes as the web runner (`syncrain/gl.py` calls).
 
 Expects a current GL 3.3 core (or GLES 3.0) context, e.g. inside a Gtk.GLArea "render" handler.
 
 Every pixel is computed on the GPU, by the shaders, which the driver compiles to the card's own
 code; this file only issues the passes. A program keeps its uniforms, so what never changes (the
 theme, the channel, the textures' units) is set once in `init`, and a frame sets only the clock and
-what depends on the viewport: about forty calls into OpenGL, each one C call through ctypes, with
+what depends on the viewport: about a hundred calls into OpenGL, each one C call through ctypes, with
 every value that depends only on the viewport's size worked out once per size (`geometry`).
 
 What never changes is made once per process, not once per screen: the programs and the textures
@@ -28,14 +28,22 @@ from . import engine, gl
 from . import glyphs as glyph_sets
 from .logo import normalize as logo_name
 from .logo import texture as logo_texture
-from .gl import (GL_BLEND, GL_CLAMP_TO_EDGE, GL_COLOR_ATTACHMENT0, GL_DEPTH_TEST, GL_FRAGMENT_SHADER,
-                 GL_FRAMEBUFFER, GL_LINEAR, GL_LINEAR_MIPMAP_LINEAR, GL_NEAREST, GL_RGBA, GL_RGBA8,
+from .gl import (GL_BLEND, GL_CLAMP_TO_EDGE, GL_COLOR_ATTACHMENT0, GL_CULL_FACE, GL_DEPTH_TEST, GL_FRAGMENT_SHADER,
+                 GL_FRAMEBUFFER, GL_LINEAR, GL_LINEAR_MIPMAP_LINEAR, GL_NEAREST, GL_ONE, GL_RGB10_A2, GL_RGBA, GL_RGBA8,
                  GL_SCISSOR_TEST, GL_TEXTURE0, GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER,
                  GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TRIANGLES, GL_UNPACK_ALIGNMENT, GL_UNSIGNED_BYTE,
-                 GL_VERTEX_SHADER, GL_COMPILE_STATUS, GL_LINK_STATUS)
+                 GL_UNSIGNED_INT_2_10_10_10_REV, GL_VERTEX_SHADER, GL_COMPILE_STATUS, GL_LINK_STATUS)
 
 UNIT = dict(state=0, field=1, atlas=2, table=3, words=4, bloom=5, logo=6, bg=7, mask=8, src=9)
-PROGRAMS = ("state", "field", "glyphs", "blur", "composite")
+PROGRAMS = ("state", "field", "glyphs", "blur", "composite", "snow")
+#: What each program is drawn as: one triangle over everything, two for each of the grid's cells, the
+#: blur's triangle with its weights, a square around each snowflake.
+VERTEX = dict(state="vert", field="vert", glyphs="cells", blur="taps", composite="cells", snow="flakes")
+#: Every shader's file, the parts they include among them (tools/build_web.py puts the same in the page).
+SHADER_FILES = dict(
+    common="common.glsl", rain="rain.glsl", motion="motion.glsl", place="place.glsl", vert="fullscreen.vert",
+    cells="cells.vert", taps="taps.vert", flakes="flakes.vert", state="state.frag", field="field.frag",
+    glyphs="glyphs.frag", blur="blur.frag", composite="composite.frag", snow="snow.frag")
 #: The textures every frame binds, in the order it binds them.
 STATIC_TEXTURES = ("atlas", "table", "words", "logo", "bg", "mask")
 
@@ -50,11 +58,9 @@ def _read(path):
 
 def shader_bodies(data_dir=engine.DATA_DIR) -> dict:
     """Each program's source with its includes in place, without the version header (which depends on
-    the API the context has): "vert" and one per name in PROGRAMS."""
+    the API the context has): the vertex shaders of VERTEX and one per name in PROGRAMS."""
     sh = os.path.join(data_dir, "shaders")
-    src = {n: _read(os.path.join(sh, f)) for n, f in dict(
-        common="common.glsl", rain="rain.glsl", vert="fullscreen.vert", state="state.frag", field="field.frag",
-        glyphs="glyphs.frag", blur="blur.frag", composite="composite.frag").items()}
+    src = {n: _read(os.path.join(sh, f)) for n, f in SHADER_FILES.items()}
 
     def assemble(name):
         lines = []
@@ -63,7 +69,7 @@ def shader_bodies(data_dir=engine.DATA_DIR) -> dict:
             lines.append(src[s[len("//#include "):].strip()] if s.startswith("//#include ") else line)
         return "\n".join(lines) + "\n"
 
-    return {n: assemble(n) for n in ("vert", *PROGRAMS)}
+    return {n: assemble(n) for n in (*dict.fromkeys(VERTEX.values()), *PROGRAMS)}
 
 
 class Program:
@@ -111,11 +117,14 @@ class Program:
             getattr(self, kind)(name, values[0])
 
 
-def _tex(w, h, data, linear=False, mip=False):
+def _tex(w, h, data, linear=False, mip=False, deep=False):
+    """`deep`: ten bits a colour in the same four bytes, for what is drawn into and then multiplied
+    (the bloom): eight showed its steps as squares round the symbols."""
     t = gl.gen_texture()
     gl.glBindTexture(GL_TEXTURE_2D, t)
     gl.glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
-    gl.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
+    gl.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB10_A2 if deep else GL_RGBA8, w, h, 0, GL_RGBA,
+                    GL_UNSIGNED_INT_2_10_10_10_REV if deep else GL_UNSIGNED_BYTE, data)
     if mip:
         gl.glGenerateMipmap(GL_TEXTURE_2D)
     mn = GL_LINEAR_MIPMAP_LINEAR if mip else (GL_LINEAR if linear else GL_NEAREST)
@@ -218,6 +227,11 @@ def texture_sources(r, bundled=rgba_pil):
     return out, bg_size, mask_bbox
 
 
+def snow_layers(r):
+    """The snow a frame of `r` has: the preset's layers, none with the snow off."""
+    return r.th["snow"][:engine.SNOW_LAYERS] if r.look["snow"] else []
+
+
 def static_uniforms(r):
     """Everything a frame does not change: [(program, name, kind, values)], kinds as Program.set takes
     them. The GTK host sets these once; the native wallpaper gets them in its scene."""
@@ -243,8 +257,8 @@ def static_uniforms(r):
     put("field", "uState", "i", UNIT["state"])
 
     for name in ("glyphs", "composite"):
-        put(name, "uSeed", "ui", r.seed)
         put(name, "uState", "i", UNIT["state"]); put(name, "uAtlas", "i", UNIT["atlas"])
+        put(name, "uSeed", "ui", r.seed)
         put(name, "uAtlasRows", "i", r.glyphs.rows)
         for uniform, key in (("cDeep", "deep"), ("cMid", "mid"), ("cPale", "pale"), ("cHead", "head")):
             put(name, uniform, "f3", *c[key])
@@ -254,31 +268,36 @@ def static_uniforms(r):
 
     put("blur", "uSrc", "i", UNIT["src"])
 
-    for name, key in (("uField", "field"), ("uBloom", "bloom"), ("uLogo", "logo"), ("uBg", "bg"), ("uMask", "mask")):
-        put("composite", name, "i", UNIT[key])
+    put("composite", "uBloom", "i", UNIT["bloom"]); put("composite", "uBg", "i", UNIT["bg"])
     put("composite", "uBgMode", "i", 1 if r.background else 0)
     put("composite", "bgTop", "f3", *bg["top"]); put("composite", "bgBot", "f3", *bg["bottom"])
     put("composite", "bgCenter", "f3", *bg["center"]); put("composite", "bgVignette", "f", bg["vignette"])
     put("composite", "uBgGamma", "f", r.bg_gamma); put("composite", "uBgGain", "f", r.bg_gain)
     put("composite", "uCentreGlow", "f", r.look["glow"])
-    put("composite", "uHasLogo", "i", 1 if (r.logo_choice != "none" and not r.background) else 0)
-    put("composite", "uHasMask", "i", 1 if r.mask else 0)
     put("composite", "cGlow", "f3", *c["glow"]); put("composite", "cLogoGlow", "f3", *th["logo"]["glow"])
     tint = th["logo"].get("color")
     put("composite", "uLogoTint", "f4", *(tint + [1.0] if tint else [0.0] * 4))
-    put("composite", "uBloomK", "f", rain["bloom"] * r.look["bloom"]); put("composite", "uVeil", "f", rain["veil"])
-    put("composite", "uLogoSize", "f", th["logo"]["size"])
+    put("composite", "uBloomK", "f", rain["bloom"] * r.look["bloom"])
     put("composite", "uLogoGlowK", "f", th["logo"]["glowStrength"] * r.look["glow"])
-    for k, v in r.motion.items():
-        put("composite", k, "f", v)
-    snow = th["snow"][:4] if r.look["snow"] else []
-    pad = [None] * (4 - len(snow))
-    put("composite", "uSnowN", "i", len(snow))
-    put("composite", "uSnowA", "f4v", *sum(([s["cell"], s["speed"], s["density"], s["bright"]] if s else [0] * 4
+    put("composite", "uLogoHueCph", "f", r.motion["uLogoHueCph"])
+    put("composite", "uRainHueCph", "f", r.motion["uRainHueCph"])
+
+    for name in ("composite", "snow"):            # what place.glsl and motion.glsl ask
+        for uniform, key in (("uField", "field"), ("uLogo", "logo"), ("uMask", "mask")):
+            put(name, uniform, "i", UNIT[key])
+        put(name, "uHasLogo", "i", 1 if (r.logo_choice != "none" and not r.background) else 0)
+        put(name, "uHasMask", "i", 1 if r.mask else 0)
+        put(name, "uVeil", "f", rain["veil"]); put(name, "uLogoSize", "f", th["logo"]["size"])
+        put(name, "uSpinCph", "f", r.motion["uSpinCph"]); put(name, "uDrift", "f", r.motion["uDrift"])
+
+    put("snow", "uSeed", "ui", r.seed)
+    snow = snow_layers(r)
+    pad = [None] * (engine.SNOW_LAYERS - len(snow))
+    put("snow", "uSnowA", "f4v", *sum(([s["cell"], s["speed"], s["density"], s["bright"]] if s else [0] * 4
                                              for s in snow + pad), []))
-    put("composite", "uSnowB", "f4v", *sum(([s["rmin"], s["rmax"], s["sway"], s["star"]] if s else [0] * 4
+    put("snow", "uSnowB", "f4v", *sum(([s["rmin"], s["rmax"], s["sway"], s["star"]] if s else [0] * 4
                                              for s in snow + pad), []))
-    put("composite", "uSnowC", "f4v", *sum(([*s["color"], s["front"]] if s else [0] * 4 for s in snow + pad), []))
+    put("snow", "uSnowC", "f4v", *sum(([*s["color"], s["front"]] if s else [0] * 4 for s in snow + pad), []))
     return out
 
 
@@ -291,6 +310,7 @@ def geometry(w, h, cols, r):
     else:
         g.scale, g.offset = (1.0, 1.0), (0.0, 0.0)
     g.keep = tuple(float(v) for v in r._keep_rect(w, h, cols, g.scale, g.offset, g.cell, g.col0))
+    g.flakes = engine.flake_grid(w, h, [layer["cell"] for layer in snow_layers(r)])
     return g
 
 
@@ -304,7 +324,7 @@ class Targets:
         for name, (tw, th, lin) in dict(state=(cols, self.rows, False), field=(cols, self.rows, True),
                                         glyphs=(self.qw, self.qh, True), blurA=(self.qw, self.qh, True),
                                         blurB=(self.qw, self.qh, True)).items():
-            t = _tex(tw, th, None, linear=lin)
+            t = _tex(tw, th, None, linear=lin, deep=name in ("glyphs", "blurA", "blurB"))
             f = gl.gen_framebuffer()
             gl.glBindFramebuffer(GL_FRAMEBUFFER, f)
             gl.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0)
@@ -317,7 +337,7 @@ class Targets:
 
 
 class Shared:
-    """What never changes, made once per process and used by every screen's context: the five
+    """What never changes, made once per process and used by every screen's context: the six
     programs, with their uniforms that never change already set, and the textures every frame reads.
 
     `Shared.get` hands out the one already made when the current context can use it (it shares
@@ -354,8 +374,7 @@ class Shared:
     def __init__(self, r, use_es):
         header = HEADER_ES if use_es else HEADER_GL
         bodies = shader_bodies(r.data_dir)
-        vert = header + bodies["vert"]
-        self.prog = {n: Program(vert, header + bodies[n], n) for n in PROGRAMS}
+        self.prog = {n: Program(header + bodies[VERTEX[n]], header + bodies[n], n) for n in PROGRAMS}
         sources, self.bg_size, self.mask_bbox = texture_sources(r, rgba_bundled_with_gtk)
         self.tex = {}
         for name in STATIC_TEXTURES:
@@ -378,7 +397,9 @@ class Shared:
                                                   "uRes", "uTarget")),
             blur=tuple(L["blur"](u) for u in ("uSigma", "uStep")),
             composite=tuple(L["composite"](u) for u in ("uSec", "uFrac", "uCols", "uRows", "uCell", "uColOffset",
-                                                        "uRes", "uOrigin", "uBgScale", "uBgOffset")),
+                                                        "uRes", "uTarget", "uOrigin", "uBgScale", "uBgOffset")),
+            snow=tuple(L["snow"](u) for u in ("uSec", "uFrac", "uCols", "uRows", "uCell", "uColOffset",
+                                              "uRes", "uOrigin", "uBgScale", "uBgOffset", "uFlakes")),
         )
         # Another context may use all this next: it is complete before anyone else sees it (the
         # rule for objects changed in one context and used in another, OpenGL 4.6 appendix D.3.1).
@@ -525,17 +546,17 @@ class Renderer:
     cell_scale = 1.0
 
     # ------------------------------------------------------------------ frame
-    def _pass(self, name, fbo, w, h, x=0, y=0):
+    def _pass(self, name, fbo, w, h, x=0, y=0, vertices=3):
         gl.glBindFramebuffer(GL_FRAMEBUFFER, fbo)
         gl.glViewport(x, y, w, h)
         if self.timer:
             self.timer.begin(name)
-        gl.glDrawArrays(GL_TRIANGLES, 0, 3)
+        gl.glDrawArrays(GL_TRIANGLES, 0, vertices)
         if self.timer:
             self.timer.end(name)
 
     #: The passes in the order a frame runs them (the benchmark reports them under these names).
-    PASSES = ("state", "field", "glyphs", "blur-h", "blur-v", "composite")
+    PASSES = ("state", "field", "glyphs", "blur-h", "blur-v", "composite", "snow")
     timer = None                      # set by the benchmark: begin(name) / end(name) around each pass
 
     def render(self, unix_time, out_fbo, x, y, w, h):
@@ -549,6 +570,7 @@ class Renderer:
         gl.glDisable(GL_BLEND)
         gl.glDisable(GL_DEPTH_TEST)
         gl.glDisable(GL_SCISSOR_TEST)
+        gl.glDisable(GL_CULL_FACE)
         gl.glBindVertexArray(self.vao)
         for unit, tex in s.binds:
             active(unit)
@@ -571,7 +593,7 @@ class Renderer:
         use(prog["glyphs"].id); uniform1ui(u_sec, sec); uniform1f(u_frac, frac)
         uniform1i(u_cols, cols); uniform1i(u_rows, rows); uniform1f(u_cell, tg.cell); uniform1f(u_col0, tg.col0)
         uniform2f(u_res, w, h); uniform2f(u_target, tg.qw, tg.qh)
-        self._pass("glyphs", tg.fbo["glyphs"], tg.qw, tg.qh)
+        self._pass("glyphs", tg.fbo["glyphs"], tg.qw, tg.qh, vertices=cols * rows * 6)
 
         u_sigma, u_step = loc["blur"]
         use(prog["blur"].id)
@@ -583,9 +605,26 @@ class Renderer:
 
         active(GL_TEXTURE0 + UNIT["field"]); bind(GL_TEXTURE_2D, tg.tex["field"])
         active(GL_TEXTURE0 + UNIT["bloom"]); bind(GL_TEXTURE_2D, tg.tex["blurB"])
-        u_sec, u_frac, u_cols, u_rows, u_cell, u_col0, u_res, u_origin, u_bgscale, u_bgoffset = loc["composite"]
+        u_sec, u_frac, u_cols, u_rows, u_cell, u_col0, u_res, u_target, u_origin, u_bgscale, u_bgoffset = loc["composite"]
         use(prog["composite"].id); uniform1ui(u_sec, sec); uniform1f(u_frac, frac)
+        uniform1i(u_cols, cols); uniform1i(u_rows, rows); uniform1f(u_cell, tg.cell); uniform1f(u_col0, tg.col0)
+        uniform2f(u_res, w, h); uniform2f(u_target, w, h); uniform2f(u_origin, x, y)
+        uniform2f(u_bgscale, *tg.scale); uniform2f(u_bgoffset, *tg.offset)
+        self._pass("composite", out_fbo, w, h, x, y, vertices=cols * rows * 6)
+
+        squares = int(tg.flakes[-2])
+        if not squares:
+            if self.timer:                     # the benchmark reads every pass's time: none
+                self.timer.begin("snow")
+                self.timer.end("snow")
+            return
+        u_sec, u_frac, u_cols, u_rows, u_cell, u_col0, u_res, u_origin, u_bgscale, u_bgoffset, u_flakes = loc["snow"]
+        use(prog["snow"].id); uniform1ui(u_sec, sec); uniform1f(u_frac, frac)
         uniform1i(u_cols, cols); uniform1i(u_rows, rows); uniform1f(u_cell, tg.cell); uniform1f(u_col0, tg.col0)
         uniform2f(u_res, w, h); uniform2f(u_origin, x, y)
         uniform2f(u_bgscale, *tg.scale); uniform2f(u_bgoffset, *tg.offset)
-        self._pass("composite", out_fbo, w, h, x, y)
+        gl.uniform4fv(u_flakes, tg.flakes)
+        gl.glEnable(GL_BLEND)
+        gl.glBlendFunc(GL_ONE, GL_ONE)         # each flake's light added to the frame
+        self._pass("snow", out_fbo, w, h, x, y, vertices=squares * 6)
+        gl.glDisable(GL_BLEND)

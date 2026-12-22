@@ -1,4 +1,4 @@
-/* The six passes, the same calls in the same order as renderer.py, on the OpenGL context that is
+/* The seven passes, the same calls in the same order as renderer.py, on the OpenGL context that is
  * current (render.c's). A `struct passes` is what one context made: the programs, the textures
  * every frame reads, and each viewport size's intermediate textures.
  *
@@ -20,9 +20,11 @@ typedef char GLchar;
 typedef unsigned char GLboolean, GLubyte;
 
 #define GL_NO_ERROR 0
+#define GL_ONE 1
 #define GL_TRIANGLES 0x0004
 #define GL_COLOR_BUFFER_BIT 0x00004000
 #define GL_BLEND 0x0BE2
+#define GL_CULL_FACE 0x0B44
 #define GL_DEPTH_TEST 0x0B71
 #define GL_SCISSOR_TEST 0x0C11
 #define GL_UNPACK_ALIGNMENT 0x0CF5
@@ -40,8 +42,10 @@ typedef unsigned char GLboolean, GLubyte;
 #define GL_TEXTURE_WRAP_T 0x2803
 #define GL_CLAMP_TO_EDGE 0x812F
 #define GL_RGBA8 0x8058
+#define GL_RGB10_A2 0x8059
 #define GL_MAJOR_VERSION 0x821B
 #define GL_MINOR_VERSION 0x821C
+#define GL_UNSIGNED_INT_2_10_10_10_REV 0x8368
 #define GL_TEXTURE0 0x84C0
 #define GL_FRAGMENT_SHADER 0x8B30
 #define GL_VERTEX_SHADER 0x8B31
@@ -60,6 +64,7 @@ typedef unsigned char GLboolean, GLubyte;
 	X(void, glBindFramebuffer, (GLenum, GLuint)) \
 	X(void, glBindTexture, (GLenum, GLuint)) \
 	X(void, glBindVertexArray, (GLuint)) \
+	X(void, glBlendFunc, (GLenum, GLenum)) \
 	X(void, glBlitFramebuffer, (GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum)) \
 	X(GLenum, glCheckFramebufferStatus, (GLenum)) \
 	X(void, glCompileShader, (GLuint)) \
@@ -73,6 +78,7 @@ typedef unsigned char GLboolean, GLubyte;
 	X(void, glDetachShader, (GLuint, GLuint)) \
 	X(void, glDisable, (GLenum)) \
 	X(void, glDrawArrays, (GLenum, GLint, GLsizei)) \
+	X(void, glEnable, (GLenum)) \
 	X(void, glFinish, (void)) \
 	X(void, glFramebufferTexture2D, (GLenum, GLenum, GLenum, GLuint, GLint)) \
 	X(void, glGenFramebuffers, (GLsizei, GLuint *)) \
@@ -123,10 +129,17 @@ static const char *const GLYPHS_U[] = { "uSec", "uFrac", "uCols", "uRows", "uCel
                                         "uTarget" };
 enum { BLUR_SIGMA, BLUR_STEP, BLUR_N };
 static const char *const BLUR_U[] = { "uSigma", "uStep" };
-enum { COMP_SEC, COMP_FRAC, COMP_COLS, COMP_ROWS, COMP_CELL, COMP_COL0, COMP_RES, COMP_ORIGIN, COMP_BGSCALE,
-       COMP_BGOFFSET, COMP_N };
+enum { COMP_SEC, COMP_FRAC, COMP_COLS, COMP_ROWS, COMP_CELL, COMP_COL0, COMP_RES, COMP_TARGET, COMP_ORIGIN,
+       COMP_BGSCALE, COMP_BGOFFSET, COMP_N };
 static const char *const COMP_U[] = { "uSec", "uFrac", "uCols", "uRows", "uCell", "uColOffset", "uRes",
-                                      "uOrigin", "uBgScale", "uBgOffset" };
+                                      "uTarget", "uOrigin", "uBgScale", "uBgOffset" };
+enum { SNOW_SEC, SNOW_FRAC, SNOW_COLS, SNOW_ROWS, SNOW_CELL, SNOW_COL0, SNOW_RES, SNOW_ORIGIN, SNOW_BGSCALE,
+       SNOW_BGOFFSET, SNOW_FLAKES, SNOW_N };
+static const char *const SNOW_U[] = { "uSec", "uFrac", "uCols", "uRows", "uCell", "uColOffset", "uRes",
+                                      "uOrigin", "uBgScale", "uBgOffset", "uFlakes" };
+/* renderer.py, VERTEX: what each program is drawn as. */
+static const enum vertex VERTEX_OF[PROGRAM_COUNT] = { VERTEX_FULLSCREEN, VERTEX_FULLSCREEN, VERTEX_CELLS,
+                                                      VERTEX_TAPS, VERTEX_CELLS, VERTEX_FLAKES };
 
 /* One viewport size's intermediate textures (renderer.py, Targets), and every value that depends
  * only on the size. Two screens of one size share them: a frame overwrites them before reading. */
@@ -151,7 +164,7 @@ struct passes {
 	const struct scene *scene;
 	bool es;
 	GLuint program[PROGRAM_COUNT];
-	GLint state_u[STATE_N], field_u[FIELD_N], glyphs_u[GLYPHS_N], blur_u[BLUR_N], comp_u[COMP_N];
+	GLint state_u[STATE_N], field_u[FIELD_N], glyphs_u[GLYPHS_N], blur_u[BLUR_N], comp_u[COMP_N], snow_u[SNOW_N];
 	GLuint texture[TEXTURE_COUNT];
 	GLuint vao;
 	struct targets targets[MAX_TARGETS];
@@ -220,7 +233,7 @@ static GLuint compile(bool es, GLenum kind, struct blob body, const char *name, 
 static bool build_program(struct passes *P, enum program p, char *why, size_t why_size)
 {
 	const char *name = scene_program_name(p);
-	GLuint vert = compile(P->es, GL_VERTEX_SHADER, P->scene->vertex, name, why, why_size);
+	GLuint vert = compile(P->es, GL_VERTEX_SHADER, P->scene->vertex[VERTEX_OF[p]], name, why, why_size);
 	if (!vert)
 		return false;
 	GLuint frag = compile(P->es, GL_FRAGMENT_SHADER, P->scene->fragment[p], name, why, why_size);
@@ -249,14 +262,16 @@ static bool build_program(struct passes *P, enum program p, char *why, size_t wh
 	return true;
 }
 
-/* renderer.py, _tex */
-static GLuint make_texture(int w, int h, const void *pixels, enum filter filter)
+/* renderer.py, _tex. `deep`: ten bits a colour in the same four bytes, for what is drawn into and
+ * then multiplied (the bloom): eight showed its steps as squares round the symbols. */
+static GLuint make_texture(int w, int h, const void *pixels, enum filter filter, bool deep)
 {
 	GLuint t = 0;
 	glGenTextures(1, &t);
 	glBindTexture(GL_TEXTURE_2D, t);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+	glTexImage2D(GL_TEXTURE_2D, 0, deep ? GL_RGB10_A2 : GL_RGBA8, w, h, 0, GL_RGBA,
+	             deep ? GL_UNSIGNED_INT_2_10_10_10_REV : GL_UNSIGNED_BYTE, pixels);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);     /* OpenGL's default again: on the lock screen the context is Qt's */
 	if (filter == FILTER_MIP)
 		glGenerateMipmap(GL_TEXTURE_2D);
@@ -320,7 +335,7 @@ struct passes *passes_create(const struct scene *scene, bool es, char *why, size
 		}
 	for (int t = 0; t < TEXTURE_COUNT; t++) {
 		const struct texture_source *src = &scene->texture[t];
-		P->texture[t] = make_texture(src->width, src->height, src->pixels.data, src->filter);
+		P->texture[t] = make_texture(src->width, src->height, src->pixels.data, src->filter, false);
 	}
 	set_static_uniforms(P);
 	locate(P, PROGRAM_STATE, STATE_U, STATE_N, P->state_u);
@@ -328,6 +343,7 @@ struct passes *passes_create(const struct scene *scene, bool es, char *why, size
 	locate(P, PROGRAM_GLYPHS, GLYPHS_U, GLYPHS_N, P->glyphs_u);
 	locate(P, PROGRAM_BLUR, BLUR_U, BLUR_N, P->blur_u);
 	locate(P, PROGRAM_COMPOSITE, COMP_U, COMP_N, P->comp_u);
+	locate(P, PROGRAM_SNOW, SNOW_U, SNOW_N, P->snow_u);
 	glGenVertexArrays(1, &P->vao);
 	glFinish();                                    /* the pixels can go once the card has them */
 	check("setting up");
@@ -367,7 +383,7 @@ static struct targets *targets_for(struct passes *P, int w, int h)
 	                                      FILTER_LINEAR };
 	glGenFramebuffers(T_COUNT, t->fbo);
 	for (int i = 0; i < T_COUNT; i++) {
-		t->tex[i] = make_texture(size[i][0], size[i][1], NULL, filter[i]);
+		t->tex[i] = make_texture(size[i][0], size[i][1], NULL, filter[i], i >= T_GLYPHS);
 		glBindFramebuffer(GL_FRAMEBUFFER, t->fbo[i]);
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t->tex[i], 0);
 	}
@@ -408,11 +424,11 @@ static void bind(int unit, GLuint texture)
 	glBindTexture(GL_TEXTURE_2D, texture);
 }
 
-static void run_pass(GLuint fbo, int w, int h, int x, int y)
+static void run_pass(GLuint fbo, int w, int h, int x, int y, int vertices)
 {
 	glBindFramebuffer(GL_FRAMEBUFFER, fbo);
 	glViewport(x, y, w, h);
-	glDrawArrays(GL_TRIANGLES, 0, 3);
+	glDrawArrays(GL_TRIANGLES, 0, vertices);
 }
 
 /* renderer.py, Renderer.render: one viewport (x, y, w, h, origin bottom-left) into `out`. */
@@ -423,9 +439,11 @@ void passes_draw(struct passes *P, double unix_time, unsigned out, int x, int y,
 	split_time(unix_time, P->scene->epoch0, &sec, &frac);
 	struct targets *tg = targets_for(P, w, h);
 	const struct geometry *g = &tg->g;
+	const int whole = 3, cells = g->cols * g->rows * 6;    /* one triangle; two a cell */
 	glDisable(GL_BLEND);
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_SCISSOR_TEST);
+	glDisable(GL_CULL_FACE);                   /* the lock screen draws on Qt's context, as Qt left it */
 	glBindVertexArray(P->vao);
 	for (int t = 0; t < TEXTURE_COUNT; t++)
 		bind(STATIC_UNIT[t], P->texture[t]);
@@ -437,13 +455,13 @@ void passes_draw(struct passes *P, double unix_time, unsigned out, int x, int y,
 	glUniform1i(P->state_u[STATE_ROWS], g->rows);
 	glUniform4f(P->state_u[STATE_KEEP], (GLfloat)g->keep[0], (GLfloat)g->keep[1], (GLfloat)g->keep[2],
 	            (GLfloat)g->keep[3]);
-	run_pass(tg->fbo[T_STATE], g->cols, g->rows, 0, 0);
+	run_pass(tg->fbo[T_STATE], g->cols, g->rows, 0, 0, whole);
 
 	bind(UNIT_STATE, tg->tex[T_STATE]);
 	glUseProgram(P->program[PROGRAM_FIELD]);
 	glUniform1i(P->field_u[FIELD_COLS], g->cols);
 	glUniform1i(P->field_u[FIELD_ROWS], g->rows);
-	run_pass(tg->fbo[T_FIELD], g->cols, g->rows, 0, 0);
+	run_pass(tg->fbo[T_FIELD], g->cols, g->rows, 0, 0, whole);
 
 	glUseProgram(P->program[PROGRAM_GLYPHS]);
 	glUniform1ui(P->glyphs_u[GLYPHS_SEC], sec);
@@ -454,16 +472,16 @@ void passes_draw(struct passes *P, double unix_time, unsigned out, int x, int y,
 	glUniform1f(P->glyphs_u[GLYPHS_COL0], (GLfloat)g->col0);
 	glUniform2f(P->glyphs_u[GLYPHS_RES], (GLfloat)w, (GLfloat)h);
 	glUniform2f(P->glyphs_u[GLYPHS_TARGET], (GLfloat)g->qw, (GLfloat)g->qh);
-	run_pass(tg->fbo[T_GLYPHS], g->qw, g->qh, 0, 0);
+	run_pass(tg->fbo[T_GLYPHS], g->qw, g->qh, 0, 0, cells);
 
 	glUseProgram(P->program[PROGRAM_BLUR]);
 	glUniform1f(P->blur_u[BLUR_SIGMA], (GLfloat)g->sigma);
 	bind(UNIT_SRC, tg->tex[T_GLYPHS]);
 	glUniform2f(P->blur_u[BLUR_STEP], (GLfloat)g->step_h[0], (GLfloat)g->step_h[1]);
-	run_pass(tg->fbo[T_BLUR_A], g->qw, g->qh, 0, 0);
+	run_pass(tg->fbo[T_BLUR_A], g->qw, g->qh, 0, 0, whole);
 	bind(UNIT_SRC, tg->tex[T_BLUR_A]);
 	glUniform2f(P->blur_u[BLUR_STEP], (GLfloat)g->step_v[0], (GLfloat)g->step_v[1]);
-	run_pass(tg->fbo[T_BLUR_B], g->qw, g->qh, 0, 0);
+	run_pass(tg->fbo[T_BLUR_B], g->qw, g->qh, 0, 0, whole);
 
 	bind(UNIT_FIELD, tg->tex[T_FIELD]);
 	bind(UNIT_BLOOM, tg->tex[T_BLUR_B]);
@@ -475,10 +493,33 @@ void passes_draw(struct passes *P, double unix_time, unsigned out, int x, int y,
 	glUniform1f(P->comp_u[COMP_CELL], (GLfloat)g->cell);
 	glUniform1f(P->comp_u[COMP_COL0], (GLfloat)g->col0);
 	glUniform2f(P->comp_u[COMP_RES], (GLfloat)w, (GLfloat)h);
+	glUniform2f(P->comp_u[COMP_TARGET], (GLfloat)w, (GLfloat)h);
 	glUniform2f(P->comp_u[COMP_ORIGIN], (GLfloat)x, (GLfloat)y);
 	glUniform2f(P->comp_u[COMP_BGSCALE], (GLfloat)g->bg_scale[0], (GLfloat)g->bg_scale[1]);
 	glUniform2f(P->comp_u[COMP_BGOFFSET], (GLfloat)g->bg_offset[0], (GLfloat)g->bg_offset[1]);
-	run_pass(out, w, h, x, y);
+	run_pass(out, w, h, x, y, cells);
+
+	if (g->flake_squares == 0)
+		return;
+	glUseProgram(P->program[PROGRAM_SNOW]);
+	glUniform1ui(P->snow_u[SNOW_SEC], sec);
+	glUniform1f(P->snow_u[SNOW_FRAC], frac);
+	glUniform1i(P->snow_u[SNOW_COLS], g->cols);
+	glUniform1i(P->snow_u[SNOW_ROWS], g->rows);
+	glUniform1f(P->snow_u[SNOW_CELL], (GLfloat)g->cell);
+	glUniform1f(P->snow_u[SNOW_COL0], (GLfloat)g->col0);
+	glUniform2f(P->snow_u[SNOW_RES], (GLfloat)w, (GLfloat)h);
+	glUniform2f(P->snow_u[SNOW_ORIGIN], (GLfloat)x, (GLfloat)y);
+	glUniform2f(P->snow_u[SNOW_BGSCALE], (GLfloat)g->bg_scale[0], (GLfloat)g->bg_scale[1]);
+	glUniform2f(P->snow_u[SNOW_BGOFFSET], (GLfloat)g->bg_offset[0], (GLfloat)g->bg_offset[1]);
+	GLfloat flakes[SNOW_LAYERS * 4];
+	for (int i = 0; i < SNOW_LAYERS * 4; i++)
+		flakes[i] = (GLfloat)g->flakes[i];
+	glUniform4fv(P->snow_u[SNOW_FLAKES], SNOW_LAYERS, flakes);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_ONE, GL_ONE);
+	run_pass(out, w, h, x, y, g->flake_squares * 6);
+	glDisable(GL_BLEND);
 }
 
 /* At `scale` below 0.999 the frame is drawn smaller and blown up (app.py, RainArea._draw). */

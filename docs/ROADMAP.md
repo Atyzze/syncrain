@@ -8,6 +8,10 @@ None open.
 
 ## Decisions answered
 
+* **2026-12-22**: gains of 25% and above in a frame's work, for the same picture; the prototype's
+  smoother glow with it, in all three hosts, tried on their desktop first. The watts
+  fell by about 12%, not 25%; "cleaned up glyphs shade no longer looking pixelated" is what it is for.
+  Build 51, a stream change.
 * **2026-11-10**: Caps Lock said on the login screen as on the lock screen; their colour line
   uploaded on 2026-11-05 stays ("leave the picture the change in for sure"), in the same build;
   "drop the cleanup rule": no fixed consolidation builds. Build 50, a stream change.
@@ -76,6 +80,7 @@ What the documents and the review of build 17 leave to a build that changes code
 | Build 49: a slow head overtaken in its row, or a drop starting mid-row, can sit up to about 1/7 s on a still symbol; the symbol is picked for dark cells too | `state.frag`: a live head takes the cell; pick once after the loop, only for a lit cell |
 | The login box's Caps Lock is GDK's, which may be the Caps Lock light: with the XKB option `grp_led:caps` it would follow the second layout (GTK's own password field does too) | `greeter.py`: the Lock modifier (`get_modifier_state()`), if anyone uses that option |
 | Ubuntu 24.04 and openSUSE Leap 16.0: no gtk4-layer-shell (the native wallpaper draws), Qt below 6.5 (no lock screen) | nothing to do until they update |
+| The symbols' texture holds one channel in four bytes (4.5 MiB on the card, 1.1 would do) | `scene.c`, `passes.c` and `render_renew` (a one-channel texture reads back otherwise), `renderer.py`, the page; small beside the screens' own buffers |
 | A video's watts against the live rain's: not measured (no graphics card in the sandbox) | measure on their machine before claiming it uses less |
 | NVIDIA's 615 driver keeps about 16 bytes per sync object until `eglTerminate` (build 48 makes OpenGL anew at 32 MiB of growth); unseen on KWin and NVIDIA here | the operator's record after a day, and a driver release that fixes it (then the renewals stop coming by themselves) |
 | The page's Video needs WebCodecs with a VP9 or VP8 encoder (Chrome, Edge, Firefox); Safari may say it cannot | `syncrain --video` instead |

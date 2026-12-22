@@ -14,15 +14,23 @@ Machines with synced clocks and the same stream id draw the same frame.
 * All randomness is integer hashing (`lowbias32`), bit-exact on every GPU.
 * Anything periodic runs whole cycles per hour, so nothing jumps when the hour restarts.
 
-## Six passes (`syncrain/data/shaders/`)
+## Seven passes (`syncrain/data/shaders/`)
 
 1. **state**: 64 columns of cells; each column gets one spawn chance a second, and every drop's
    speed, trail and glyphs come from hashes of (channel, column, second).
 2. **field**: a 5x5 blur of the state, for glow.
-3. **glyphs**: the characters at a quarter of the resolution, the bloom source.
+3. **glyphs**: the characters at a quarter of the resolution, the bloom source (ten bits a colour,
+   as the blurs: the bloom is multiplied after).
 4. **blur**, horizontal.
 5. **blur**, vertical.
-6. **composite**: background, snow, glyphs, bloom, logo, front snow.
+6. **composite**: background, glyphs, bloom, logo.
+7. **snow**: each flake's light added to the frame.
+
+Passes 3 and 6 draw the grid as its cells (`cells.vert`), so what a cell's pixels share (its symbol's
+slot and colours, its column's hue, the clock's angles) is worked out at its corners. Pass 7 draws a
+square around each flake (`flakes.vert`; the squares to look in: `engine.flake_grid`), so a pixel away
+from every flake does nothing for the snow. Both hand every value from corner to pixel flat, or the
+hosts would round it differently. `renderer.VERTEX` says what each pass is drawn as.
 
 Data: `syncrain/data/themes.json` (the presets), `syncrain/data/glyphs.png` (489 shipped glyphs: code,
 katakana, hiragana, kanji, Cyrillic, Greek, Arabic, French, 125 Egyptian hieroglyphs) and the NixOS

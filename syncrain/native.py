@@ -22,10 +22,11 @@ import sys
 from pathlib import Path
 
 from . import build, hidden
-from .renderer import STATIC_TEXTURES, from_args, rgba_pil, shader_bodies, static_uniforms, texture_sources
+from .renderer import (STATIC_TEXTURES, from_args, rgba_pil, shader_bodies, snow_layers, static_uniforms,
+                       texture_sources)
 
 NAME = "syncrain-wallpaper"
-SCENE_CONTRACT = "syncrain-scene-2"
+SCENE_CONTRACT = "syncrain-scene-3"
 HOSTS = ("auto", "native", "gtk")
 
 
@@ -69,6 +70,9 @@ def scene_bytes(args, fallback: list[str] | None) -> bytes:
         header.append("keep none")
     if r.bg_size:
         header.append(f"bg {r.bg_size[0]} {r.bg_size[1]}")
+    snow = snow_layers(r)
+    if snow:
+        header.append("snow " + " ".join(str(int(layer["cell"])) for layer in snow))
     rest = float(getattr(args, "lock_rest", 0.0) or 0.0)
     if rest > 0:
         # only when asked for: a lock screen built before this line knew it refuses a scene that has it
