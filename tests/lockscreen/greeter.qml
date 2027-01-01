@@ -16,6 +16,8 @@
       checking:   the screen comes back while PAM checks the password of a two-factor stack; the
                   password sent again there must not reach the second question
       idle:       the screen comes back just after a refusal; it does not start PAM inside the delay
+      worker:     flow, by kscreenlocker 6.8.4's rules (below)
+      workerlate: the same rules, and PAM's process up only after the right password was typed
 */
 import QtQuick
 import QtQuick.Window
@@ -28,6 +30,13 @@ Window {
     color: "black"
 
     readonly property var argv: Qt.application.arguments.slice(Qt.application.arguments.indexOf("--") + 1)
+
+    // kscreenlocker 6.8.4 runs PAM in a process of its own: a start before it is up does nothing, an
+    // answer given inside the signal that asks is lost and the question stays open, and after a
+    // refusal the delay is said at once, slept out, and only then `failed` is said.
+    readonly property bool worker: win.argv[1].startsWith("worker")
+    property bool up: win.argv[1] !== "workerlate"
+    Timer { interval: 1500; running: !win.up; onTriggered: win.up = true }
 
     // kscreenlocker 6.7's PamAuthenticators as the lock screen meets them: PAM asks a little later,
     // in Dutch, as on the operator's machine; a response while PAM checks the last one waits for
@@ -50,11 +59,12 @@ Window {
         property bool busy: false             // PAM is checking an answer
         readonly property int state: running ? 1 : 0   // Idle 0, Authenticating 1
         property var queued: []               // answers given while busy, for the next question
+        property var inPasswordDelay: win.worker ? false : undefined   // no such property in 6.7
         signal failed(int kind)
         signal succeeded()
         signal loginFailedDelayStarted(int kind, var who, int uSecDelay)
         function startAuthenticating() {
-            if (running)
+            if (running || !win.up)
                 return;
             starts++;
             if (Date.now() < nextAllowed) {
@@ -69,7 +79,9 @@ Window {
         function respond(text) {
             console.log("flow: responded " + text);
             if (!asking) {
-                if (busy) {
+                if (win.worker) {
+                    console.log("flow: lost");
+                } else if (busy) {
                     console.log("flow: queued");
                     queued.push(String(text));
                 } else {
@@ -90,12 +102,14 @@ Window {
         interval: 50
         onTriggered: {
             pose();
+            if (win.worker)
+                authenticator.asking = true;      // only now is an answer taken
             if (authenticator.queued.length > 0)  // 6.7's worker answers the new question with it
                 authenticator.respond(authenticator.queued.shift());
         }
         function pose() {
             authenticator.hadPrompt = true;
-            authenticator.asking = true;
+            authenticator.asking = !win.worker;
             if (win.argv[1] === "enter") {        // "press Enter" (pam_u2f interactive)
                 authenticator.prompt = "Touch the key, then press Enter";
                 return;
@@ -136,6 +150,11 @@ Window {
                 authenticator.succeeded();
                 return;
             }
+            if (win.worker && text !== "right") {
+                authenticator.loginFailedDelayStarted(0, null, 2000000);
+                slept.start();
+                return;
+            }
             authenticator.running = false;
             if (text === "right" || ((win.argv[1] === "twofactor" || win.argv[1] === "checking") && text === "123456")) {
                 authenticator.unlocked = true;
@@ -146,6 +165,12 @@ Window {
                 authenticator.failed(0);
             }
         }
+    }
+
+    Timer {
+        id: slept
+        interval: 2000
+        onTriggered: { authenticator.running = false; authenticator.failed(0); }
     }
 
     // fresh, unlocked, checking and idle: the conversation comes first, the lock screen after it
@@ -261,6 +286,12 @@ Window {
                 step = 3;
                 return;
             }
+            if (step === 0 && what === "workerlate") {   // no key after it: nothing else starts PAM
+                field.text = "right";
+                field.accepted();
+                step = 3;
+                return;
+            }
             if (step === 0 && what === "fresh") {    // the open question, met by a new singleton
                 field.text = "right";
                 field.accepted();
@@ -338,7 +369,7 @@ Window {
                 step = 1;
             } else if (step === 1) {
                 console.log("flow: after the wrong one, field '" + field.text + "', message '" + message.text + "'");
-                if (what === "flow") {        // the right one at once, while PAM waits out its delay
+                if (what === "flow" || what === "worker") {   // the right one at once, while PAM waits out its delay
                     field.text = "right";
                     field.accepted();
                     step = 3;

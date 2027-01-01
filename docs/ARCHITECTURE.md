@@ -128,7 +128,8 @@ GTK draws more pixels and scales them down), the page within texture filtering.
   own package's name and never sees it.
 * The package `org.syncrain.lockscreen` (falling back to `org.kde.plasma.desktop`) is QML only: one
   conversation with the `authenticator` the locker gives it for all screens (`Pam.qml`, a singleton
-  on the locker's one engine), by Plasma 6.7's rules (PAM restarted only after a refusal's delay),
+  on the locker's one engine), by the rules of Plasma 6.7 and 6.8 (PAM restarted only after a
+  refusal's delay; a kept password handed over after the question's signal, never inside it),
   and on each screen the box (`Box.qml`, the login box's look), showing what `Shared.qml` (another
   singleton) holds for all of them: what is typed, the eye, and whether the box is up (a key or a
   moved pointer, then a minute); PAM decides. The rain and the Caps Lock note (Plasma's keyboard indicator,

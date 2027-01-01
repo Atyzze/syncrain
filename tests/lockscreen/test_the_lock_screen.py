@@ -8,7 +8,7 @@ is none, removed after). What is checked:
 
 * the item draws the desktop's frame: the native wallpaper's from the same nixpkgs (the same Mesa),
   to the pixel, beside the box;
-* the box answers PAM as Plasma 6.7's own lock screen does: a wrong password is said and cleared,
+* the box answers PAM by the rules of Plasma 6.7's locker and of 6.8's (a stand-in of each): a wrong password is said and cleared,
   PAM is asked again only after its delay, a password typed during it is kept for the next question,
   PAM's Dutch prompt does not hide the refusal, the right one quits the locker; and without the
   rain's module the box still unlocks, on black;
@@ -185,6 +185,24 @@ def test_the_box_unlocks_with_what_pam_accepts_and_says_what_it_refused(greeter)
     assert lines[0] == "asked 1 times, focus true", lines
     assert lines[1:] == ["responded wrong", "after the wrong one, field '', message 'Unlocking failed'",
                          "responded right", "stopped"], lines
+
+
+def test_the_right_password_after_a_wrong_one_unlocks_by_plasma_6_8_s_rules_too(greeter):
+    """kscreenlocker 6.8.4 loses an answer given inside the signal that asks, and leaves the question
+    open: a password kept through the delay was lost there, and every one after it. The refusal is
+    said as the delay starts, not after it."""
+    code, said = greeter("worker")
+    assert code == 0, said
+    assert steps(said) == ["asked 1 times, focus true", "responded wrong",
+                           "after the wrong one, field '', message 'Unlocking failed'",
+                           "responded right", "stopped"], said
+
+
+def test_a_password_typed_before_6_8_s_pam_process_is_up_unlocks(greeter):
+    """A start before that process is up does nothing and says nothing; no key follows the password."""
+    code, said = greeter("workerlate")
+    assert code == 0, said
+    assert steps(said) == ["responded right", "stopped"], said
 
 
 def test_pam_asking_again_in_dutch_leaves_the_refusal_said(greeter):

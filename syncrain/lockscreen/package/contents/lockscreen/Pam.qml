@@ -4,12 +4,20 @@
     screen's LockScreen.qml shows it and hands it what is typed; a screen plugged in while locked
     finds it as it is.
 
-    By Plasma 6.7's own lock screen's rules: PAM is started when a screen comes up and on any key or
+    By Plasma's own lock screen's rules: PAM is started when a screen comes up and on any key or
     click, and after a refused password only once 3 s (or the delay PAM asked for) have passed;
-    started sooner, kscreenlocker refuses at once ("too soon"). A password goes to PAM while PAM is
-    asking (`waiting`); one typed inside a refusal's delay is kept and goes to the first secret
+    started sooner, kscreenlocker 6.7 refuses at once ("too soon"). A password goes to PAM while PAM
+    is asking (`waiting`); one typed inside a refusal's delay is kept and goes to the first secret
     question of the next conversation, and to nothing else (never a second factor, never a question
     whose answer shows). Nothing here can unlock: kscreenlocker quits only once PAM has said yes.
+
+    Since 6.8 PAM runs in a process of its own (kscreenlocker_worker), which changes three things:
+    * an answer given inside the signal that asks is thrown away, and the question then stays open
+      with nobody knowing: a kept password is handed over after the signal (`handKept`);
+    * a start before that process is up does nothing and says nothing: PAM is asked to start again
+      until its first question comes (`beat`);
+    * the process sleeps out a refusal's delay before it says `failed`: the refusal is said as the
+      delay starts, and the delay counts towards the 3 s.
 
     When every screen goes while locked, kscreenlocker 6.7 drops its views and with them this QML
     engine; the screen that comes back gets a new engine, and so a new singleton, while PAM's
@@ -37,6 +45,7 @@ QtObject {
     property bool failing: false
     property bool erredThisTry: false        // PAM said why it refused (faillock's minutes, say)
     property bool delayGiven: false          // PAM asked for a delay of its own after this refusal
+    property bool refusalSaid: false         // this refusal is on the box already, `failed` still to come
     property int answers: 0                  // answers given in this conversation
     property bool firstOpen: false           // the open question is the first secret one this screen started
 
@@ -46,6 +55,8 @@ QtObject {
 
     // PAM's delay after a refusal (Plasma 6.8 and later; undefined, so never, before)
     readonly property bool paused: auth !== null && auth.inPasswordDelay === true
+    // the locker sleeps out that delay itself, and says `failed` after it (6.8 and later)
+    readonly property bool delayServed: auth !== null && auth.inPasswordDelay !== undefined
 
     function say(text, failing) {
         if (text && text.length > 0) {
@@ -131,12 +142,33 @@ QtObject {
         // conversation this screen started (a second factor asked after it gets nothing)
         pam.firstOpen = first && isSecret;
         pam.asked();
-        if (pam.pending.length > 0 && !pam.paused) {
-            const p = pam.pending;
+        if (!pam.firstOpen)
             pam.pending = "";
-            if (pam.firstOpen)
-                pam.hand(p);
-        }
+        else if (pam.pending.length > 0)
+            Qt.callLater(pam.handKept);        // never inside the question's own signal: 6.8 loses it
+    }
+
+    // a password kept goes to the question it was typed for, if that one is still open
+    function handKept() {
+        if (pam.paused || !pam.waiting || !pam.firstOpen || pam.pending.length === 0)
+            return;
+        const p = pam.pending;
+        pam.pending = "";
+        pam.hand(p);
+    }
+
+    // said once for each refusal: as its delay starts, or with `failed` where no delay is said
+    function refuse() {
+        if (pam.refusalSaid)
+            return;
+        pam.refusalSaid = true;
+        const said = qsTr("Unlocking failed");
+        if (pam.erredThisTry && pam.message.length > 0)
+            pam.say(pam.message + "\n" + said, true);
+        else
+            pam.say(said, true);
+        pam.erredThisTry = false;
+        pam.refused();
     }
 
     function unlocked() {
@@ -157,6 +189,15 @@ QtObject {
         onTriggered: pam.start()
     }
 
+    // started, and no question yet: 6.8's process may not have been up. Where PAM is under way, a
+    // start more does nothing.
+    property Timer beat: Timer {
+        interval: 500
+        repeat: true
+        running: pam.auth !== null && pam.conversing && !pam.waiting && pam.answers === 0 && !retry.running
+        onTriggered: pam.start()
+    }
+
     property Connections watch: Connections {
         target: pam.auth
         function onFailed(kind) {
@@ -164,28 +205,26 @@ QtObject {
                 return;
             pam.waiting = false;
             pam.conversing = false;
-            pam.fresh = false;
+            pam.fresh = true;                  // that conversation is over: the next question is a new one's first
             pam.firstOpen = false;
             pam.answers = 0;
             // a password typed while this one was checked stays pending, for the next question
-            const said = qsTr("Unlocking failed");
-            if (pam.erredThisTry && pam.message.length > 0)
-                pam.say(pam.message + "\n" + said, true);
-            else
-                pam.say(said, true);
-            pam.erredThisTry = false;
+            pam.refuse();
+            pam.refusalSaid = false;
             // PAM's own delay for this refusal, else the usual 3 s: a long delay once is not every time's
             if (!pam.delayGiven)
                 retry.interval = 3000;
             pam.delayGiven = false;
             retry.restart();
-            pam.refused();
         }
         function onLoginFailedDelayStarted(kind, who, uSecDelay) {
             if (kind != 0)
                 return;
-            retry.interval = Math.max(3000, Math.ceil(uSecDelay / 1000) + 100);
+            const ms = Math.ceil(uSecDelay / 1000);
+            // served: what is left of the 3 s (6.8 gives PAM up for good after quick refusals in a row)
+            retry.interval = pam.delayServed ? Math.max(100, 3000 - ms) : Math.max(3000, ms + 100);
             pam.delayGiven = true;
+            pam.refuse();
         }
         function onSucceeded() { pam.unlocked(); }
         function onInfoMessageChanged() { pam.say(pam.auth.infoMessage, false); }
@@ -212,13 +251,7 @@ QtObject {
             pam.question(true);
         }
         // PAM's delay over (6.8): a password kept through it goes to the question it was typed for
-        function onInPasswordDelayChanged() {
-            if (!pam.paused && pam.waiting && pam.firstOpen && pam.pending.length > 0) {
-                const p = pam.pending;
-                pam.pending = "";
-                pam.hand(p);
-            }
-        }
+        function onInPasswordDelayChanged() { Qt.callLater(pam.handKept); }
         function onNoninteractiveInfo(kind, who) { if (who) { pam.say(who.infoMessage, false); pam.notice(); } }
         function onNoninteractiveError(kind, who) { if (who) { pam.say(who.errorMessage, true); pam.notice(); } }
     }

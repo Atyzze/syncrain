@@ -71,6 +71,7 @@ Item {
             Lock.Pam.answers = 0;
             Lock.Pam.pending = "";
             Lock.Pam.delayGiven = false;
+            Lock.Pam.refusalSaid = false;
             Lock.Pam.message = "";
             Lock.Pam.retry.stop();
             Lock.Pam.retry.interval = 3000;
