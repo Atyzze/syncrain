@@ -45,7 +45,9 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
   one came back (kscreenlocker 6.7 frees the QML engine at zero views), keep a pending password from
   a second factor, take an empty answer to a visible prompt and ignore clicks while hidden. Both
   boxes say Caps Lock while it is on (the login box since build 50), tested with a real key press
-  in a headless KWin (the lockscreen lane).
+  in a headless KWin (the lockscreen lane). With Plasma 6.8.4, build 51's takes no password any more
+  after a wrong one and a quick right one; fixed on `main` since (pull request 2), and tried on
+  the operator's desktop on 2027-01-01 ("tested, repeated, works fine now").
 * **Boot stays plain text** (the operator, 2026-10-15): never the bootloader, the initramfs or a
   boot splash.
 * **Stream**: `f951d3c9` since build 51 (the glow in ten bits, the snow added flake by flake); `4c2aeb91` in 50 (the operator's `smoothstep` in `hsv2rgb`, `composite.frag`); `dc1b15b8` in 49 (a trail's symbol stays as the head left it, `state.frag`); `b8c95b5e` in 48 (the operator's config.json of 2026-10-21); `c5c869a0` in 47 (the default from config.json); `0aa22037` 44 to 46 (the id names what the code computes, not its text; the
@@ -53,8 +55,8 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
   to the spec, stricter colours and periods); `822ea58a` 29 to 34 (sentences' gaps and trails in `state.frag`); `85ace386` in
   28; `a9c058f3` 24 to 27; `f98ef1ca` in 23; `25b02556` in 22; `def5684f` 15 to 21; `c18f8be2` in 12
   to 14; `48e6bf9c` 3 to 11.
-* **GitHub**: `main` holds builds 7 to 51, a commit `syncrain build <N>` each, and a few
-  documents-only commits between them.
+* **GitHub**: `main` holds builds 7 to 51, a commit `syncrain build <N>` each, a few
+  documents-only commits between them, and after 51 the lock screen's fix, for build 52 to ship.
 
 ## Done last
 
