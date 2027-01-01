@@ -27,7 +27,7 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
   `install.sh` covers Arch, Debian, Fedora and openSUSE
   (each installed for real in a root of its own, `docs/agent/ENVIRONMENT.md`).
 * **The operator's machine**: CachyOS, KDE Plasma 6 on Wayland, two screens, RTX 5090; its numbers
-  in `docs/agent/TARGET_ENVIRONMENT.md`. It runs build 51 since 2026-12-22, with build 52's `Pam.qml` by hand since 2027-01-01.
+  in `docs/agent/TARGET_ENVIRONMENT.md`. It runs build 52 since 2027-01-01, installed from a git clone.
 * **How it works**: three hosts (native C on Wayland, GTK elsewhere and for `--screenshot`,
   `--record` and `--video`, the page in browsers), seven passes, the settings file, the login and
   lock screens, video: `docs/ARCHITECTURE.md`. Every option and how to use it: `docs/OPERATIONS.md`.

@@ -68,8 +68,8 @@ lock screen.
 --no-deps`. Or hand this repository to your AI agent and let it adapt `install.sh` to your system:
 everything it needs to know is in these documents.
 
-A release archive (`SYNCRAIN<N>.tar.zst`) works the same: unpack it and run `./install.sh` from the
-folder. Running a newer build's `./install.sh` upgrades in place and restarts the wallpaper.
+To upgrade: `git pull` in the folder, then `./install.sh` again. It upgrades in place and restarts
+the wallpaper.
 
 **Your settings are `config.json`**, beside `install.sh`: `./install.sh` reads it by default (and
 writes one with the defaults if it is missing), and the default look is made from it. **Make it

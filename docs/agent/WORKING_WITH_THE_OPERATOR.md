@@ -21,8 +21,10 @@
 * **Short**: bullets and tables, no walls of text, in replies and in the documents (2026-10-09:
   "Keep it minimal please").
 * No long dashes. "The operator" or "they". Never send their email address anywhere.
-* Deliver only the release tool's archive, after its gate; say what to do with it (unpack,
-  `./install.sh`) and what to look for.
+* A build reaches them through git, after the release tool's gate: a commit on `main`, no archive
+  sent (2027-01-01). Say what to look for.
+* They keep a copy of their own and take from `main` what they choose (2027-01-01): never push to
+  it, and a build on `main` is not on their desktop until they say so.
 * A build that changes their desktop as much as build 8 did goes to GitHub after their trial.
 
 ## Pace

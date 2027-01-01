@@ -49,8 +49,9 @@ claude.ai viewer needs the `downloads` capability on the artifact (publish with 
 6. A failing gate puts `BUILD_NUMBER` back: fix the cause, run it again. Never edit the number.
 7. Have an agent that did not write it review any change that runs on the operator's desktop;
    an everyday fault it finds goes first, anything rarer into the message and the next build.
-8. Deliver only the archive; republish the live page from `python3 tools/build_web.py --artifact <file>`
-   (the page without its document), with the `downloads` capability.
+8. Send no archive: the operator installs from git, the tool's own stays in `<dir>`. Republish the
+   live page from `python3 tools/build_web.py --artifact <file>` (the page without its document), with
+   the `downloads` capability.
 9. Commit the tree as `syncrain build <N>` on `main` and push. A change as big as build 8 waits for
    the operator's trial first.
 
@@ -62,6 +63,6 @@ the build being made); they pass inside the gate.
 * Ask GTK for an OpenGL version.
 * Claim watts from the sandbox (no graphics card there).
 * Change the stream in a build about something else.
-* Hand over a patch or a hand-made tar.
+* Hand over a patch or an archive, or push to the operator's own copy.
 * Use long dashes.
 * Touch how the machine logs in without `--login-screen`.

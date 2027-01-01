@@ -26,7 +26,8 @@ Where syncrain runs. The build sandbox: `docs/agent/ENVIRONMENT.md`.
 * Login screen: Plasma Login (`plasmalogin.service`, not SDDM). Build 16's `install.sh
   --login-screen` replaced it with greetd on 2026-10-13 (greeter UID 939); `--login-screen-off`
   goes back to it. Their locale is Dutch (nl_NL): a comma is the decimal sign.
-* Archives get unpacked under `/data/projects/...`; installed with `./install.sh`. Boot is plain text
+* A git clone under `/data/projects/syncrain/git/` since build 52 (archives before);
+  installed with `./install.sh --lock-screen --autostart --login-screen`. Boot is plain text
   (Plymouth off, by choice), with a LUKS prompt.
 
 ## NixOS
