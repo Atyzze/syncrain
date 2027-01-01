@@ -85,6 +85,9 @@ The other three families the same way, each in a root of its own (build 31 did a
 * Qt writes its messages to the journal unless `QT_FORCE_STDERR_LOGGING=1`.
 * On a headless Sway with the pixman renderer, Qt's windows show nothing to grim: the lock screen's
   frames are taken inside Qt (`grabToImage`), and the real lock is judged by KWin's log and PAM.
+* KWin 6.8's `--virtual` wants a render node and draws nothing without one: on a machine with no
+  graphics card, `KWIN_COMPOSE=Q` and `QT_QUICK_BACKEND=software` lock and unlock it (the box on
+  black, no rain).
 * KWin 6.7 has no fake input for tests any more: keys go in through libei
   (`org.kde.KWin.EIS.RemoteDesktop.connectToEIS`, one connection per word; `tests/lockscreen/type.c`).
 * Ubuntu's g-ir-scanner is Python 3.12's: with another `python3` first, building gtk4-layer-shell's

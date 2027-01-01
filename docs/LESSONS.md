@@ -64,6 +64,10 @@ Rules learned by shipping their opposite, one line each. When and how: `docs/HIS
   which locker runs (`docs/ARCHITECTURE.md`).
 * **kscreenlocker refuses a PAM start inside its delay** (3 s after a refusal in 6.7): ask again
   after it, or the box loops and wipes the field.
+* **Never answer a question from inside the signal that asks it**: kscreenlocker 6.8 notes the
+  question only after its signal, so the answer is lost and every later password with it. Answer
+  on the next turn of the event loop, and try a wrong password and a quick right one on each new
+  Plasma: 6.8.4 broke what 6.8.3 still forgave.
 * **Each screen of a lock screen is its own QML root**: what all screens share (PAM, the typed
   text) lives in a singleton, or a screen plugged in again cannot unlock.
 * **A locker's conversation outlives its screens**: ask kscreenlocker whether PAM is asking
