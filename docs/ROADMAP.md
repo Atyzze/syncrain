@@ -8,6 +8,8 @@ None open.
 
 ## Decisions answered
 
+* **2027-01-01**: "we can drop the tar, we changed to git now": a build is delivered as its commit on
+  `main`. They want a copy of the repository of their own and "not auto accept all future branches".
 * **2026-12-22**: gains of 25% and above in a frame's work, for the same picture; the prototype's
   smoother glow with it, in all three hosts, tried on their desktop first. The watts
   fell by about 12%, not 25%; "cleaned up glyphs shade no longer looking pixelated" is what it is for.
@@ -96,9 +98,9 @@ build keeps the documents it touches true and short; older notes stay in `docs/b
 
 ## Standing constraints
 
-* **Release**: only `tools/package_release.py` makes an archive and writes `BUILD_NUMBER`; notes in
-  the same pass, ending in GATE_RESULT; the gate runs every lane; generated pages are regenerated
-  and compared.
+* **Release**: only `tools/package_release.py` writes `BUILD_NUMBER` (its archive is its own last
+  check); notes in the same pass, ending in GATE_RESULT; the gate runs every lane; generated pages
+  are regenerated and compared.
 * **Picture**: the stream changes only on purpose; the hosts draw the same frame; nothing
   flashes (the fastest colour cycle is 90 s).
 * **OpenGL**: never ask GTK for a version; take what it hands out and check it.

@@ -11,7 +11,7 @@ Wayland, a compositor with layer-shell (not GNOME: use `--window` or the web pag
 tool there is; `SYNCRAIN_FAMILY=arch|debian|fedora|suse` overrides it)
 
 ```sh
-git clone https://github.com/Atyzze/syncrain && cd syncrain   # or unpack SYNCRAIN<N>.tar.zst
+git clone https://github.com/Atyzze/syncrain && cd syncrain   # a newer build: git pull
 ./install.sh                  # the system's packages (sudo once), then everything in ~/.local
 ./install.sh --autostart      # also a systemd user service
 ./install.sh --login-screen   # optional: also the login screen, from the next boot (greetd)

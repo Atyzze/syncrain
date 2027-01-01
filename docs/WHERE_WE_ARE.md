@@ -64,6 +64,6 @@ None open: the defaults are the operator's config.json (30 fps, no pausing, no l
 
 ## Words
 
-* **build**: one numbered archive. **channel**: the name a stream shares. **stream id**: names what
+* **build**: one numbered commit on `main`. **channel**: the name a stream shares. **stream id**: names what
   decides the picture.
 * **backdrop**: everything syncrain draws behind you: wallpaper, login screen, lock screen.
