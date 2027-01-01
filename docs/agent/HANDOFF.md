@@ -1,4 +1,4 @@
-# Handoff: the state of syncrain at build 51
+# Handoff: the state of syncrain at build 52
 
 What is true now, for a context that has just opened this tree. Where this page and the code
 disagree, the code is right; fix the page in the same build. Each fact has one home; this page
@@ -27,7 +27,7 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
   `install.sh` covers Arch, Debian, Fedora and openSUSE
   (each installed for real in a root of its own, `docs/agent/ENVIRONMENT.md`).
 * **The operator's machine**: CachyOS, KDE Plasma 6 on Wayland, two screens, RTX 5090; its numbers
-  in `docs/agent/TARGET_ENVIRONMENT.md`. It runs build 51 since 2026-12-22.
+  in `docs/agent/TARGET_ENVIRONMENT.md`. It runs build 51 since 2026-12-22, with build 52's `Pam.qml` by hand since 2027-01-01.
 * **How it works**: three hosts (native C on Wayland, GTK elsewhere and for `--screenshot`,
   `--record` and `--video`, the page in browsers), seven passes, the settings file, the login and
   lock screens, video: `docs/ARCHITECTURE.md`. Every option and how to use it: `docs/OPERATIONS.md`.
@@ -45,9 +45,9 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
   one came back (kscreenlocker 6.7 frees the QML engine at zero views), keep a pending password from
   a second factor, take an empty answer to a visible prompt and ignore clicks while hidden. Both
   boxes say Caps Lock while it is on (the login box since build 50), tested with a real key press
-  in a headless KWin (the lockscreen lane). With Plasma 6.8.4, build 51's takes no password any more
-  after a wrong one and a quick right one; fixed on `main` since (pull request 2), and tried on
-  the operator's desktop on 2027-01-01 ("tested, repeated, works fine now").
+  in a headless KWin (the lockscreen lane). **It depends on Plasma's locker, and a Plasma update can break it**: what it
+  uses, the versions tried and what to do: `docs/ARCHITECTURE.md`, "What the lock screen needs from
+  Plasma".
 * **Boot stays plain text** (the operator, 2026-10-15): never the bootloader, the initramfs or a
   boot splash.
 * **Stream**: `f951d3c9` since build 51 (the glow in ten bits, the snow added flake by flake); `4c2aeb91` in 50 (the operator's `smoothstep` in `hsv2rgb`, `composite.frag`); `dc1b15b8` in 49 (a trail's symbol stays as the head left it, `state.frag`); `b8c95b5e` in 48 (the operator's config.json of 2026-10-21); `c5c869a0` in 47 (the default from config.json); `0aa22037` 44 to 46 (the id names what the code computes, not its text; the
@@ -55,8 +55,8 @@ This page, `docs/agent/NEXT_BUILD.md`, `docs/agent/WORKING_WITH_THE_OPERATOR.md`
   to the spec, stricter colours and periods); `822ea58a` 29 to 34 (sentences' gaps and trails in `state.frag`); `85ace386` in
   28; `a9c058f3` 24 to 27; `f98ef1ca` in 23; `25b02556` in 22; `def5684f` 15 to 21; `c18f8be2` in 12
   to 14; `48e6bf9c` 3 to 11.
-* **GitHub**: `main` holds builds 7 to 51, a commit `syncrain build <N>` each, a few
-  documents-only commits between them, and after 51 the lock screen's fix, for build 52 to ship.
+* **GitHub**: `main` holds builds 7 to 52, a commit `syncrain build <N>` each, a few
+  documents-only commits between them, and before 52 its lock screen's fix (pull request 2).
 
 ## Done last
 
@@ -91,6 +91,8 @@ Since then the open items of `docs/ROADMAP.md` that can be done here, one area a
 * **51** the glow round the symbols smooth, no longer pixelated (ten bits a colour; a stream change);
   the grid drawn cell by cell and the snow flake by flake (their request of 2026-12-22 for gains of
   25% and above: about 60% less drawing in software, 12% fewer watts on their card). Tried there.
+* **52** the operator's report of 2027-01-01: with Plasma 6.8.4 the lock screen took no password any
+  more after a wrong one and a quick right one. Tried there ("tested, repeated, works fine now").
 
 ## Waits on the operator
 

@@ -1,14 +1,17 @@
-# The next build is 52
+# The next build is 53
 
 The first line is parsed: `# The next build is <N>`, exactly one above `BUILD_NUMBER`.
 
-## Build 52
+## Build 53
 
-* Read what the operator sent last, and what they changed on `main` since build 51 (`git log`);
+* Read what the operator sent last, and what they changed on `main` since build 52 (`git log`);
   answer in one plain sentence first.
-* The lock screen's fix for Plasma 6.8.4 is on `main` already (pull request 2): this build ships it.
-  Its notes say so, and it still needs the review of step 7. The operator has its `Pam.qml` by
-  hand on build 51; installing 51 again would put the old one back.
+* **Plasma is a dependency of the lock screen** (the operator, 2027-01-01): before anything else on
+  it, see which Plasma they run and which were tried (`docs/ARCHITECTURE.md`, "What the lock screen
+  needs from Plasma"). The lanes' pin is 6.7.5: moving it to 6.8 is the roadmap's first open item,
+  and every move of `flake.lock` afterwards is a new Plasma to try by that list.
+* Build 52 on their desktop: a wrong password and a quick right one unlock. Its review's rarer
+  findings are the roadmap's next open items.
 * Build 51 is on their desktop and measured (`docs/agent/TARGET_ENVIRONMENT.md`). If they ask for
   fewer watts again: fewer frames or `pause_under`, not faster drawing; and their idle desktop's
   memory clock, which no build of ours moves.

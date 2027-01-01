@@ -86,7 +86,9 @@ file; `--config none`, none.
 ```
 
 After `--lock-screen`, log out and back in once. Should the lock screen ever not unlock:
-Ctrl+Alt+F3, log in, `loginctl unlock-sessions`, then `./install.sh --lock-screen-off`.
+Ctrl+Alt+F3, log in, `loginctl unlock-sessions`, then `./install.sh --lock-screen-off`. It runs inside
+Plasma's own locker, so a Plasma update can break it: tried with Plasma 6.7.5, 6.8.3 and 6.8.4
+(`docs/ARCHITECTURE.md`, "What the lock screen needs from Plasma").
 
 **Make a video**: `syncrain --video rain.mp4` (30 s at 1920x1080 with your settings; needs
 ffmpeg). `--seconds 60 --size 3840x2160 --video-fps 60` for more, `rain.gif` for a GIF (10 s at

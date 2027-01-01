@@ -1,4 +1,4 @@
-# Where we are, at build 51
+# Where we are, at build 52
 
 The project on one page. Detail: `docs/agent/HANDOFF.md`.
 
@@ -35,7 +35,9 @@ plain text by design: the text means the machine is not up yet, the rain that it
 * **The lock screen** (optional, build 27): `./install.sh --lock-screen`, then log out and in once;
   the rain stays live at 30 fps (build 47: the rest to 10 fps is a setting, off), your box comes up
   on a key or a moved mouse and is the same on every screen.
-  In use on your desktop since build 26. Build 34 fixed what the review found: a screen coming
+  In use on your desktop since build 26. Build 52: it opens again after a mistyped password on
+  Plasma 6.8.4, whose locker changed underneath it. It depends on that locker, so a Plasma update can
+  break it again: try a wrong password, then the right one, after each. Build 34 fixed what the review found: a screen coming
   back after every screen went, a second factor, a prompt that wants only Enter, the hidden eye.
 * **Videos** (build 29): `syncrain --video rain.mp4` or the page's Video section; every frame as
   drawn, no crossfade (build 47: it blurred the first seconds).
@@ -47,11 +49,12 @@ plain text by design: the text means the machine is not up yet, the rain that it
 * **Your NixOS flavour** (build 33): `nix flake init -t github:Atyzze/syncrain` over your own
   `/etc/nixos`, kept whole, `nixos-rebuild switch`: Plasma 6 with the rain as wallpaper, login and lock screen.
   The whole system builds here; no machine has booted it yet.
-* **On GitHub**: github.com/Atyzze/syncrain, every build up to 51.
+* **On GitHub**: github.com/Atyzze/syncrain, every build up to 52.
 
 ## What comes next
 
-* **Next**: Caps Lock at your login and lock screens; how build 49's trails look on your desktop;
+* **Next**: the tests moved from Plasma 6.7.5 to the 6.8 you run, so a change like 6.8.4's shows here
+  first; Caps Lock at your login and lock screens; how build 49's trails look on your desktop;
   your record after a day on build 48 to 50 (`syncrain --diagnose`: the "OpenGL made anew"
   lines and what each gave back); then the roadmap's open items that can be done here.
 

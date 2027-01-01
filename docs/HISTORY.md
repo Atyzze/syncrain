@@ -246,4 +246,8 @@ the lock screen lost PAM when every screen went), fixed most critical first, one
   used"; build 51.
 * **After 51** (2026-12-22 15:20): "this build 51 isnt so much about reduced power gain as it is about
   cleaned up glyphs shade no longer looking pixelated :)".
+* **After 51, the lock screen** (2027-01-01 15:51): "I know for a fact that I typed my password
+  correctly because I have typed it with the characters visible"; (18:57) "mention the kde/plasma
+  dependency that we hit, so we know in the future that might become another issue later if we
+  update that repo again"; build 52.
 * **Standing**: no long dashes in anything written to them.

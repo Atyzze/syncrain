@@ -141,6 +141,31 @@ GTK draws more pixels and scales them down), the page within texture filtering.
   `lock-rest` line to the scene (only then: a lock screen built before it refuses the line); the
   item's `rest` sets `Shared.restMs`, and the rain draws 10 fps after that long untouched.
 
+### What the lock screen needs from Plasma
+
+It runs inside Plasma's locker and talks to parts Plasma promises nobody, so **any Plasma update can
+break it**, as 6.8.4 did (build 52). The wallpaper and the login screen do not depend on them.
+
+| What it uses | Where | If Plasma changes it |
+| --- | --- | --- |
+| `authenticator` (package `kscreenlocker`): its signals, their order, `respond`, `startAuthenticating`, `inPasswordDelay` | `Pam.qml` | the right password may not unlock |
+| `lockscreen/LockScreen.qml` in the package `PLASMA_DEFAULT_SHELL` names | `LockScreen.qml`, the drop-in | Plasma's own lock screen comes instead |
+| Qt Quick on OpenGL | `rainitem.cpp` | the box on black, no rain |
+| `org.kde.plasma.private.keyboardindicator`, `...workspace.keyboardlayout`, `...private.sessions` | `CapsLock.qml`, `KeyboardName.qml`, `Suspend.qml` | that note or button is missing |
+
+Tried with a real lock, a wrong password and a quick right one: **6.7.5, 6.8.3 and 6.8.4**. The lanes
+lock only what `flake.lock` pins, 6.7.5. Plasma 6.8 also remembers a way to unlock chosen on its own
+lock screen: with fingerprint chosen there, it never asks for the password on ours (a roadmap item).
+
+After a newer Plasma, on a desktop or by moving the pin:
+
+1. Lock, type a wrong password, then the right one at once: it opens about 3 s after the wrong one.
+   More than two wrong ones in a row and PAM itself locks the account for a while (Arch: 10 minutes).
+2. If it stays shut: another console, `loginctl unlock-sessions`; `./install.sh --lock-screen-off`
+   gives Plasma's own lock screen back until syncrain's is fixed.
+3. To find what changed, compare `greeter/` of github.com/KDE/kscreenlocker between the two versions'
+   tags, `pamauthenticators.cpp` and `pamauthenticator.cpp` first. Then add the version here.
+
 ## Video (`syncrain/video.py`, the page's `makeVideo`)
 
 * The GTK host draws each frame off the screen at the video's size, in slices of a tenth of a second

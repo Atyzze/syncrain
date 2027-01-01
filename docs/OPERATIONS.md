@@ -97,7 +97,9 @@ git clone https://github.com/Atyzze/syncrain && cd syncrain   # or unpack SYNCRA
   (`plasma-kwin_wayland.service.d/syncrain-lock-screen.conf`) naming the package. Log out and back
   in once. Unlocking is still Plasma's PAM service `kde`; without the module the box shows on black,
   and a lock screen that cannot load is Plasma's built-in one. Should it ever not unlock:
-  Ctrl+Alt+F3, log in, `loginctl unlock-sessions`. A plasmashellrc that spells out Plasma's own shell
+  Ctrl+Alt+F3, log in, `loginctl unlock-sessions`. **A Plasma update can break it** (6.8.4 did, until
+  build 52): after one, lock once and type a wrong password, then the right one
+  (`docs/ARCHITECTURE.md`, "What the lock screen needs from Plasma"). A plasmashellrc that spells out Plasma's own shell
   package has that line taken out (it would win over the drop-in), and one naming another package
   stops `--lock-screen` with nothing changed. Plasma's locker would still load its own lock-screen
   wallpaper under syncrain's, unseen, so `kscreenlockerrc` names Plasma's plain colour, black,
